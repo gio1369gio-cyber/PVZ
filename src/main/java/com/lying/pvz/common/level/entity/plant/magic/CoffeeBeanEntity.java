@@ -33,7 +33,7 @@ public class CoffeeBeanEntity extends PlantBomberEntity {
 		super(type, worldIn);
 		this.canCollideWithPlant = false;
 		this.setImmuneToWeak(true);
-		this.hasBombAlamancs = false;
+		this.hasBombAlmanacs = false;
 	}
 
 	@Override

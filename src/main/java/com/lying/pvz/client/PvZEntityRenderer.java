@@ -45,6 +45,13 @@ import com.lying.pvz.common.init.PvZBlockEntityRegister;
 import com.lying.pvz.common.init.PvZEntityRegister;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 
+/**
+ * 实体 / 方块实体渲染器注册入口。
+ *
+ * <p>在 {@link EntityRenderersEvent.RegisterRenderers} 事件中把全部实体与方块实体
+ * 绑定到对应渲染器，按「掉落物 / 弹药 / 特效 / 杂项 / 生物 / NPC / 僵尸 / 植物」
+ * 分门别类注册。
+ */
 public class PvZEntityRenderer {
     public static void register(EntityRenderersEvent.RegisterRenderers event) {
         registerBlockEntityRenderers(event);

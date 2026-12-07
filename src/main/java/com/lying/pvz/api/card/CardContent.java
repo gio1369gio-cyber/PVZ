@@ -46,6 +46,9 @@ public record CardContent(IPAZType spawnType, ItemStack effectiveStack, boolean 
         }
         return this.spawnType;
     }
+    /**
+     * 以植物类型返回有效类型；非植物（或空内容）返回 {@code null}。
+     */
     public @Nullable IPlantType asPlantType() {
         return this.effectiveType() instanceof IPlantType plant ? plant : null;
     }

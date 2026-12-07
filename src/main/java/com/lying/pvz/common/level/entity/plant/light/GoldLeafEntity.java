@@ -17,7 +17,7 @@ import net.minecraft.world.level.block.Blocks;
  * 黄金叶。
  *
  * <p>继承 {@link PlantBomberEntity}，但 {@link #getReadyTime()} 完成后不爆炸，而是把脚下方块
- * 升级为对应等级的黄金地砖。{@link #hasBombAlamancs} 关闭后不显示爆炸参数。
+ * 升级为对应等级的黄金地砖。{@link #hasBombAlmanacs} 关闭后不显示爆炸参数。
  * 金块产出逻辑在父类 {@code PlantEntity.normalPlantTick} 中统一处理（{@code GoldLeafEntity.GOLD_GEN_CD}）。
  */
 public class GoldLeafEntity extends PlantBomberEntity {
@@ -27,7 +27,7 @@ public class GoldLeafEntity extends PlantBomberEntity {
 	public GoldLeafEntity(EntityType<? extends PlantBomberEntity> type, Level worldIn) {
 		super(type, worldIn);
 		this.canCollideWithPlant = false;
-		this.hasBombAlamancs = false;
+		this.hasBombAlmanacs = false;
 	}
 
 	@Override

@@ -54,7 +54,7 @@ public final class PvZAttachments {
                             .copyOnDeath()
                             .build());
 
-    /** 玩家杂项（入侵安全期 / 音效节流 / lastVersion）。纯服务端。 */
+    /** 玩家杂项（入侵安全期 / 音效节流 / 首登礼包等）。纯服务端。 */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<PlayerMeta>> PLAYER_META =
             ATTACHMENT_TYPES.register("player_meta",
                     () -> AttachmentType.serializable(PlayerMeta::new)

@@ -19,8 +19,10 @@ import net.minecraft.network.chat.MutableComponent;
  * <p><b>等级索引约定</b>：{@link #getValueAt(int)} 与 {@link #getCostAt(int)} 均为 0-indexed。
  * {@code getValueAt(0)} 是未学习时的值，{@code getValueAt(maxLevel)} 是满级时的值；
  * {@code getCostAt(0)} 是从 0 升到 1 的花费，{@code getCostAt(maxLevel - 1)} 是最后一级的花费。
+ * 当 {@code maxLevel == 0}（纯开关技能）时没有合法的 {@code getCostAt} 参数。
+ * 内置实现要求 {@code values} 恰好多于 {@code costs} 一个元素。
  *
- * <p><b>越界行为</b>：{@code level} 超出 {@code [0, maxLevel]} 时，实现<b>必须</b>抛
+ * <p><b>越界行为</b>：{@code level} 越界时实现（{@code SkillTypeImpl}）抛带上下文的
  * {@link IllegalArgumentException}，不做静默 clamp。调用方若持有不可信的等级数据
  * （如存档被篡改），应先自行 {@code Math.clamp(level, 0, getMaxLevel())}。
  */
@@ -53,22 +55,28 @@ public interface ISkillType extends IPVZType {
     int getMaxLevel();
 
     /**
-     * 冲突组标识。同一张卡上相同 {@code getConflictGroup()} 的技能不能共存。
-     * 返回空字符串表示不参与冲突判定。
+     * 冲突组标识。精华祭坛 {@code getAvailableSkills()} 用
+     * {@code Set<String>} 去重：同一张卡上冲突组相同的技能只能出现一个。
+     *
+     * <p>空字符串同样是一个组名，多个空字符串技能会互相冲突；
+     * {@code SkillTypeBuilder} 默认用 {@code id.toString()} 作为组名，
+     * 即每个技能自成一组、互不冲突。要禁用冲突，应给每个技能不同的组名。
      */
     String getConflictGroup();
 
     /**
-     * 卡片携带此技能时额外增加的阳光消耗。
+     * 阳光消耗的额外减免，默认 0。
      *
-     * <p>默认 0；返回负值表示降低消耗。
+     * <p>{@code AbstractCardItem#getBasisSunCost(...)} 会从基础消耗中减去
+     * 该值（连同 {@code LESS_SUN} 的技能值）：<b>正值降低</b>阳光消耗，
+     * 负值反而提高消耗；最终结果至少为 1。当前内置技能未设置该值。
      */
     default int getExtraSun() {
         return 0;
     }
 
     /**
-     * 描述文本（已含翻译与样式）。
+     * 描述文本，由实现包装为 {@code skill.<namespace>.<path>.desc} 的翻译组件。
      */
     MutableComponent getDescription();
 }

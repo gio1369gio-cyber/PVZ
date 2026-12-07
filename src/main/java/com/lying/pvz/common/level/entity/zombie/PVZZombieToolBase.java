@@ -9,8 +9,9 @@ import net.minecraft.world.level.storage.ValueOutput;
 /**
  * 僵尸"工具"实体基类。
  *
- * <p>用于依附在僵尸身上的临时实体，例如梯子、蹦极绳索、投掷车等。
- * 本体不可被伤害（{@code setInvulnerable}），通过 {@link #aiStep()} 中的
+ * <p>用于依附在僵尸身上的临时实体，例如鸭子泳圈（{@code DuckyTubeEntity}）、
+ * 梯子、蹦极绳索、投掷车等。本体永久无敌（构造时
+ * {@code setPermanentlyInvulnerable(true)}），通过 {@link #aiStep()} 中的
  * 乘客计数做生命周期管理：
  * <ul>
  *   <li>有乘客时 {@code liveTick} 归零，实体保持存活；</li>
@@ -26,6 +27,7 @@ import net.minecraft.world.level.storage.ValueOutput;
  */
 public abstract class PVZZombieToolBase extends Mob {
 
+    /** 无乘客的累计 tick；超过 {@link #getMaxLiveTick()} 后自毁。 */
     protected int liveTick = 0;
 
     public PVZZombieToolBase(EntityType<? extends Mob> type, Level worldIn) {
@@ -33,6 +35,10 @@ public abstract class PVZZombieToolBase extends Mob {
         this.setPermanentlyInvulnerable(true);
     }
 
+    /**
+     * 无乘客状态下的存活阈值（tick）。默认 3，子类可覆写以延长工具实体的
+     * 残留时间（例如掉落动画需要更久才消失的工具）。
+     */
     protected int getMaxLiveTick() {
         return 3;
     }

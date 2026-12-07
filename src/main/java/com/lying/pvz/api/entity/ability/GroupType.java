@@ -3,15 +3,16 @@ package com.lying.pvz.api.entity.ability;
 /**
  * 实体所属阵营。
  *
- * <p>默认攻击逻辑：
- * <ul>
- *   <li>{@link #PLANTS} 优先攻击 {@link #ZOMBIES} 及 {@link #OTHER_MONSTERS}；被其他阵营攻击时反击。</li>
- *   <li>{@link #ZOMBIES} 优先攻击 {@link #PLANTS} 及 {@link #OTHER_GUARDIANS}；被其他阵营攻击时反击。</li>
- *   <li>{@link #NEUTRALS} 中立，被动攻击才反击。</li>
- *   <li>同阵营实体之间不会互相攻击。</li>
- * </ul>
+ * <p><b>实际判定</b>：{@code EntityGroupHander.checkCanTarget(g1, g2)} 用的是
+ * {@code (g1.ordinal() - 2) * (g2.ordinal() - 2) < 0}。以 {@link #NEUTRALS}（ordinal 2）
+ * 为分界：{@link #OTHER_MONSTERS} / {@link #ZOMBIES} 在左侧，
+ * {@link #PLANTS} / {@link #OTHER_GUARDIANS} 在右侧，只有跨阵营才主动互为目标；
+ * {@link #NEUTRALS} 不主动选目标，同侧两个阵营也不互相锁定。
+ * 近战反击判定 {@code checkCanAttack(g1, g2)} 只要求 {@code g1 != g2}。
+ * 玩家的分类值也以 {@code ordinal - 2} 存入 {@code Resources.GROUP_TYPE}。
  *
- * <p><b>持久化警告</b>：本枚举的 {@code ordinal()} 被 NBT / 网络持久化。
+ * <p><b>持久化警告</b>：本枚举的 {@code ordinal()} 直接写进弹药 / 投射物 NBT
+ * 与实体同步数据（如 {@code owner_group}），玩家分组也依赖上面的 ordinal 偏移。
  * <b>新值只能追加在末尾</b>，不能在中间插入或重排。
  */
 public enum GroupType {

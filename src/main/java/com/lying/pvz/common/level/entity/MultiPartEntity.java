@@ -43,8 +43,11 @@ public abstract class MultiPartEntity extends Entity {
     private static final EntityDataAccessor<Float> HEIGHT =
             SynchedEntityData.defineId(MultiPartEntity.class, EntityDataSerializers.FLOAT);
 
+    /** 宿主（实现 {@link IHasMultiPart}）。客户端从包重建时可能为 null。 */
     private IHasMultiPart parent;
+    /** 部件最大宽度（固定，用于尺寸上限）。 */
     protected final float MaxWidth;
+    /** 部件最大高度（固定，用于尺寸上限）。 */
     protected final float MaxHeight;
 
     public MultiPartEntity(EntityType<?> entityTypeIn, Level worldIn) {
@@ -112,10 +115,17 @@ public abstract class MultiPartEntity extends Entity {
         }
     }
 
+    /**
+     * 部件是否仍应存在：宿主有效则存活，否则将被 {@link #discard()}。
+     */
     public boolean canExist() {
         return EntityUtil.isEntityValid(this.getOwner());
     }
 
+    /**
+     * 解析宿主：按 {@code OWNER_ID} 在 world 中查找。
+     * 宿主已卸载 / 无效时返回 {@code null}。
+     */
     @Nullable
     public LivingEntity getOwner() {
         final Entity entity = this.level().getEntity(this.getOwnerId());

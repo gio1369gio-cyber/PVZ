@@ -75,11 +75,34 @@ import java.util.Optional;
 /**
  * 僵尸实体基类。
  *
- * <p><b>动画字段</b>：{@link #ATTACK_ANIM_TIME} 与 {@link #RISING_ANIM_TIME}
- * 独立存放。前者由 {@code doHurtTarget} 置为正值、每 tick 递减到 0；
- * 后者由 {@code finalizeSpawn} 置为负值、每 tick 递增到 0。
- * 两者互不干扰，解决了旧版单字段下升起被攻击递减压到 0 的问题。
- * 渲染层需同时读取两者，按各自语义偏移。
+ * <p>继承 {@link AbstractPAZEntity}，实现 {@link IZombieEntity} 及
+ * {@link ICanDropBodyParts}（肢体掉落）、{@link ICanClimbWalls}（爬墙）、
+ * {@link ICanBeMini}（迷你化）三个僵尸专属能力契约。
+ *
+ * <p><b>动画字段</b>（两套独立，互不干扰）：
+ * <ul>
+ *   <li>{@link #ATTACK_ANIM_TIME}：攻击动画，{@code doHurtTarget} 置为
+ *       {@link #PERFORM_ATTACK_CD}，{@link #normalZombieTick()} 每 tick 递减到 0；</li>
+ *   <li>{@link #RISING_ANIM_TIME}：升起动画，{@code finalizeSpawn} 置为
+ *       {@code -RISING_CD}，{@link #zombieTick()} 每 tick 递增到 0。
+ *       到 0 时清 {@link PAZState#RISING} 位。</li>
+ * </ul>
+ * 解决了旧版单字段下"升起被攻击递减压到 0"的问题，渲染层需同时读两者。
+ *
+ * <p><b>变体</b>：{@link VariantType}（NORMAL / SUPER / SUN / BEARD）在
+ * {@link #finalizeSpawn} 按配置概率 {@link #rollVariantType()} 掷出；
+ * 死亡时 SUPER 掉能量、SUN 掉阳光（见 {@link #onRemoveWhenDeath()}）。
+ *
+ * <p><b>肢体掉落</b>：受击时按生命阈值 {@link #checkCanLostHand()} /
+ * {@link #checkCanLostHead()} 判定掉手 / 掉头（见 {@link #hurtServer}），
+ * 死亡时掉身体（{@link #die}）；统一经 {@link #spawnDropBody} 创建
+ * {@link ZombieDropBodyEntity} 并同步迷你状态。
+ *
+ * <p><b>免疫 / 不可命中</b>：升起期间（{@link #isZombieRising()}）不可命中
+ * （{@link #canBeHitBy}）且免疫伤害（{@link #isInvulnerableTo}）；强制伤害
+ * （{@code isMustHurt()}）可穿透。
+ *
+ * <p><b>阵营</b>：{@link #getEntityGroupType()} 魅惑时翻转为 PLANTS。
  */
 public abstract class PVZZombieEntity extends AbstractPAZEntity
         implements IZombieEntity, ICanDropBodyParts, ICanClimbWalls, ICanBeMini {
@@ -93,14 +116,22 @@ public abstract class PVZZombieEntity extends AbstractPAZEntity
     private static final EntityDataAccessor<Integer> RISING_ANIM_TIME =
             SynchedEntityData.defineId(PVZZombieEntity.class, EntityDataSerializers.INT);
 
+    /** 攻击动画时长（tick）。 */
     public static final int PERFORM_ATTACK_CD = 10;
+    /** 升起动画时长（tick）。 */
     public static final int RISING_CD = 30;
 
+    /** 生成时是否需要播放升起动画（从土里钻出）。 */
     protected boolean needRising = false;
+    /** 是否与其它僵尸发生实体碰撞。 */
     public boolean canCollideWithZombie = true;
+    /** 是否可掉落手臂。 */
     protected boolean canLostHand = true;
+    /** 是否可掉落头部。 */
     protected boolean canLostHead = true;
+    /** 爬墙累计 tick。 */
     protected int climbUpTick = 0;
+    /** 爬墙持续 tick 上限。 */
     protected int maxClimbUpTick = 5;
 
     public PVZZombieEntity(EntityType<? extends AbstractPAZEntity> type, Level level) {
@@ -172,6 +203,10 @@ public abstract class PVZZombieEntity extends AbstractPAZEntity
         return data;
     }
 
+    /**
+     * 按配置概率掷出变体类型：{@code ZombieSuperChance} → SUPER，
+     * {@code ZombieSunChance} → SUN，否则 NORMAL。
+     */
     protected VariantType rollVariantType() {
         final int t = this.getRandom().nextInt(100);
         final int a = PvZConfig.LOCAL_CONFIG.EntitySettings.ZombieSetting.ZombieSuperChance.get();
@@ -242,6 +277,8 @@ public abstract class PVZZombieEntity extends AbstractPAZEntity
             }
         }
         if (!this.level().isClientSide()) {
+            // 自然生成（无主）的僵尸在岩浆中持续回血：反制玩家把野生僵尸
+            // 推入岩浆白嫖地形杀，逼正面交战。玩家召唤的僵尸（有 owner）不享受。
             if (this.isInLava() && this.getExistTick() % 10 == 0 && this.getOwnerUUID().isEmpty()) {
                 this.heal(20);
             }
@@ -272,6 +309,11 @@ public abstract class PVZZombieEntity extends AbstractPAZEntity
         return 0.3D;
     }
 
+    /**
+     * 迷你化处理：把生命上限缩到 {@link #getMiniLifeRatio()} 倍，并永久附加
+     * 速度 I + 力量 I（模拟迷你僵尸体型小但更快更强）。由 {@link #updatePAZStates()}
+     * 在检测到 {@link PAZState#MINI} 时触发。
+     */
     @Override
     public void onBeMini() {
         final float targetMaxHealth = this.getLife() * this.getMiniLifeRatio();
@@ -305,6 +347,10 @@ public abstract class PVZZombieEntity extends AbstractPAZEntity
         return this.hasState(PAZState.LOST_HEAD);
     }
 
+    /**
+     * 肢体掉落统一入口：置对应 {@link PAZState} 并创建掉落肢体实体。
+     * BODY 掉落（死亡）额外把寿命设为 40 tick。
+     */
     @Override
     public void onLostPart(BodyType type, DamageSource source) {
         switch (type) {
@@ -351,10 +397,16 @@ public abstract class PVZZombieEntity extends AbstractPAZEntity
         body.setMini(this.isMiniZombie());
     }
 
+    /**
+     * 是否达到掉手阈值：生命低于 40 且低于最大生命一半。
+     */
     public boolean checkCanLostHand() {
         return this.getHealth() < Math.min(40, this.getMaxHealth() * 0.5F);
     }
 
+    /**
+     * 是否达到掉头阈值：生命低于 10 且低于最大生命 10%。
+     */
     public boolean checkCanLostHead() {
         return this.getHealth() < 10 && this.getHealth() / this.getMaxHealth() < 0.1F;
     }
@@ -376,15 +428,11 @@ public abstract class PVZZombieEntity extends AbstractPAZEntity
         return false;
     }
 
-    protected void dealDamageEffectToZombie(PvZEntityDamageSource source) {
-        if (source.isDefended()) {
-            return;
-        }
-        for (MobEffectInstance effect : source.getEffects()) {
-            EntityUtil.addPotionEffect(this, effect);
-        }
-    }
-
+    /**
+     * 攻击目标：触发攻击动画，用 {@link #getZombieAttackDamageSource()} 计算
+     * 吃咬伤害（经附魔修正 {@link #getModifyAttackDamage}），命中后附加击退与
+     * 附魔后效。
+     */
     @Override
     public boolean doHurtTarget(ServerLevel level, Entity target) {
         target.setInvulnerableTime(0);
@@ -608,6 +656,10 @@ public abstract class PVZZombieEntity extends AbstractPAZEntity
                 && this.isZombieInvulnerableTo(source);
     }
 
+    /**
+     * 僵尸对伤害的免疫判定：升起期间不可命中；且当伤害来源不是有效实体、
+     * 也不是魔法 / 尖刺类伤害时免疫。强制伤害（{@code isMustHurt}）穿透。
+     */
     protected boolean isZombieInvulnerableTo(DamageSource source) {
         return this.isZombieRising()
                 || (!EntityUtil.isEntityValid(source.getEntity()) && !isMagicDamage(source));
@@ -629,25 +681,40 @@ public abstract class PVZZombieEntity extends AbstractPAZEntity
         return !ConfigUtil.immuineToDamage();
     }
 
+    /**
+     * 是否处于升起（从土里钻出）动画中。
+     */
     public boolean isZombieRising() {
         return this.hasState(PAZState.RISING);
     }
 
+    /**
+     * 标记下次生成时需要播放升起动画。
+     */
     public void setZombieRising() {
         this.needRising = true;
     }
 
+    /**
+     * 免疫所有控制类效果（黄油、寒冷、冰冻）。
+     */
     public void setImmuneAllEffects() {
         this.canBeButtered = false;
         this.canBeCold = false;
         this.canBeFrozen = false;
     }
 
+    /**
+     * 设定为"整身"（不掉落手脚）。
+     */
     public void setIsWholeBody() {
         this.canLostHand = false;
         this.canLostHead = false;
     }
 
+    /**
+     * 是否处于寒冷或冰冻状态。
+     */
     public boolean isZombieColdOrForzen() {
         return EntityUtil.isEntityCold(this) || EntityUtil.isEntityFrozen(this);
     }
@@ -696,6 +763,9 @@ public abstract class PVZZombieEntity extends AbstractPAZEntity
         return super.canPAZTarget(target);
     }
 
+    /**
+     * 攻击冷却（tick）。无法正常更新时返回极大值（阻止攻击）；寒冷效果每级 +3 tick。
+     */
     public int getAttackCD() {
         if (!this.canNormalUpdate()) {
             return 10000000;
@@ -728,6 +798,9 @@ public abstract class PVZZombieEntity extends AbstractPAZEntity
         return (ConfigUtil.enableZombieDropParts() && !level().isClientSide()) || super.canRemoveWhenDeath();
     }
 
+    /**
+     * 死亡移除时的额外结算：SUPER 掉能量、SUN 掉阳光，并在可掉落时生成特殊掉落物。
+     */
     @Override
     protected void onRemoveWhenDeath() {
         super.onRemoveWhenDeath();
@@ -777,10 +850,16 @@ public abstract class PVZZombieEntity extends AbstractPAZEntity
         }
     }
 
+    /**
+     * 是否可破坏植物方块（魅惑后不破坏己方植物）。
+     */
     public boolean canBreakPlantBlock() {
         return !this.isCharmed();
     }
 
+    /**
+     * 是否可被移除（如关卡清理）。
+     */
     public boolean canZombieBeRemoved() {
         return this.canBeRemove;
     }
@@ -936,10 +1015,17 @@ public abstract class PVZZombieEntity extends AbstractPAZEntity
         this.setState(PAZState.LOST_HEAD, lost);
     }
 
+    /**
+     * 僵尸变体。生成时按配置概率掷出，影响死亡掉落（SUPER 掉能量、SUN 掉阳光）。
+     */
     public enum VariantType {
+        /** 普通。 */
         NORMAL,
+        /** 超级（死亡掉能量）。 */
         SUPER,
+        /** 绿胡子（稀有）。 */
         BEARD,
+        /** 阳光（死亡掉阳光）。 */
         SUN;
 
         public static VariantType fromOrdinal(int ordinal) {

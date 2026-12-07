@@ -24,7 +24,7 @@ public class PrimalPeaShooterEntity extends PeaShooterEntity {
     }
 
     @Override
-    protected @Nullable BulletKind getBulletKind() {
+    public @Nullable BulletKind getBulletKind() {
         return BulletKinds.STONE_PEA;
     }
 

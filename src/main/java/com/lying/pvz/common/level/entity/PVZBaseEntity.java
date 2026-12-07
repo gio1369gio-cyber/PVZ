@@ -15,8 +15,8 @@ import net.minecraft.world.phys.Vec3;
 /**
  * 旧版掉落物 / 身体部件 / 保龄球共用的基础实体。
  *
- * <p>新弹药走 {@code AbstractPAZProjectile}（{@code setPos} 硬穿），不继承本类；
- * 本类服务的是阳光、金币、能量、僵尸身体部件等走原版 {@link MoverType#SELF}
+ * <p>新弹药走 {@code BulletKind} 体系（{@code BulletLauncher} → {@code BulletEntity}），
+ * 不继承本类；本类服务的是阳光、金币、能量、僵尸身体部件等走原版 {@link MoverType#SELF}
  * 碰撞的物品型实体。
  */
 public abstract class PVZBaseEntity extends Entity {
@@ -55,7 +55,7 @@ public abstract class PVZBaseEntity extends Entity {
      * 按当前 {@code deltaMovement} 移动一步，水中减速 + 重力。
      *
      * <p>用 {@link MoverType#SELF} 走碰撞，这是掉落物 / 身体部件需要的行为。
-     * 弹药不走本类，{@code AbstractPAZProjectile#tickMove} 用 {@code setPos} 直接穿。
+     * 弹药不走本类（走 {@code BulletKind} 体系），因此不需要 {@code setPos} 硬穿。
      */
     protected void tickMove() {
         if (!this.canSimulateMovement()) {

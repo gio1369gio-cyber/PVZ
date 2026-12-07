@@ -1,21 +1,20 @@
 package com.lying.pvz.api.entity.projectile;
 
 /**
- * 弹药变体。
+ * 弹药变体接口（<b>预留</b>，当前无实现类）。
  *
- * <p>变体影响伤害、尺寸、生命周期、命中效果，是<b>行为差异</b>而非纯数据，
- * 因此不用 {@code DataComponentMap}，而用"每类弹药自己的枚举 + 本接口"。
+ * <p>全项目检索：没有任何类实现本接口，也没有字段 / 方法以 {@link IVariant} 声明；
+ * 当前实际变体方案是 {@code BulletKind.VariantDef}（record）+ {@code VariantTable}（id → 定义，
+ * 以及"当前变体 + 触发器 → 新变体"的转移表），由 {@code ShotSpec.variant(int)} 选用。
  *
- * <p>实现类约定：枚举 {@code ordinal()} 与 {@link #id()} 一致，
- * 但 {@link #id()} 显式声明，避免依赖 {@code ordinal()}。
- *
- * <p><b>持久化警告</b>：{@link #id()} 被 NBT / 网络持久化。
- * 已有变体的 ID <b>不得更改</b>；新增变体必须使用未用过的 ID。
+ * <p>若未来实现本接口，{@link #id()} 应返回稳定整数 ID（0 号为默认 / 兜底变体），
+ * 与 {@code VariantTable} 的约定保持一致。
  */
 public interface IVariant {
 
     /**
-     * 变体的稳定整数 ID，用于同步与 NBT。
+     * 变体的稳定整数 ID。{@code VariantTable} 要求 0 号变体存在作为默认与兜底；
+     * 当前实际由 {@code BulletKind.VariantDef#id()} 承担该职责。
      */
     int id();
 }

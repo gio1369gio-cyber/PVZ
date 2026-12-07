@@ -44,7 +44,7 @@ public class FumeShroomEntity extends PlantShooterEntity {
 	}
 
 	@Override
-	protected @Nullable BulletKind getBulletKind() {
+	public @Nullable BulletKind getBulletKind() {
 		return BulletKinds.FUME;
 	}
 

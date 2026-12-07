@@ -14,7 +14,7 @@ import net.neoforged.neoforge.common.util.ValueIOSerializable;
  * <p>纯数据，不持有 {@code Player} 引用。权威源。
  *
  * <p>序列化：{@code int[]} 按 {@link Resources#ordinal()} 索引。
- * 同步：全量 varint 编码（15 个 int）。
+ * 同步：全量 varint 编码（逐 {@link Resources} 项，共 11 个 int）。
  */
 public final class PlayerStats implements ValueIOSerializable {
 

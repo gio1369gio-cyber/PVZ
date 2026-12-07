@@ -37,6 +37,12 @@ import com.lying.pvz.client.model.entity.zombie.boss.*;
 import com.lying.pvz.client.model.entity.zombie.zombotany.*;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 
+/**
+ * 模型层定义（LayerDefinition）注册入口。
+ *
+ * <p>在 {@link EntityRenderersEvent.RegisterLayerDefinitions} 事件中注册全部模型的
+ * layer 定义，按「护甲 / 弹药 / 生物·NPC / 植物 / 僵尸 / 杂项 / 方块实体与组件」分组。
+ */
 public class PvZModelLayer {
     public static void register(EntityRenderersEvent.RegisterLayerDefinitions event) {
         registerArmorLayers(event);

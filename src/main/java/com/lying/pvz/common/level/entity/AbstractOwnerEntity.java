@@ -18,7 +18,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * 带 owner 的实体基类（旧弹药、掉落物、身体部件等共用）。
+ * 带 owner 的实体基类（掉落物、身体部件等共用）。
  *
  * <p><b>owner 语义</b>：
  * <ul>

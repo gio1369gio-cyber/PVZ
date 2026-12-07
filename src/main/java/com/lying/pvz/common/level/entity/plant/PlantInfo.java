@@ -17,13 +17,21 @@ import java.util.function.Supplier;
 /**
  * 植物内层 / 外层信息的数据载体。
  *
- * <p>不是实体，不参与 tick。内层 {@code innerPlant} 与外层 {@code outerPlant}
- * 都是本类实例（外层可能由具体子类如 {@code PumpkinInfo} 覆盖 read/write）。
+ * <p>不是实体，不参与 tick。每颗植物的内层 {@code innerPlant} 与外层 {@code outerPlant}
+ * 都是本类实例（外层可能由具体子类如 {@code PumpkinInfo} 覆盖 read/write 以持久化
+ * 防御生命等额外字段）。
+ *
+ * <p>字段：{@link #type}（植物类型，未初始化时为 {@code null}）、{@link #sunCost}
+ * （召唤花费阳光）、{@link #superState}（是否已进入超级模式）。
  *
  * <p><b>外层植物的读取契约</b>：{@link IPlantType#getOuterPlantInfo()} 返回
  * {@link Supplier}，每次 {@code get()} 必须返回新实例（见 {@code PlantTypeBuilder}）。
  * 因此 {@link #read} 在外层分支必须重新调用 {@code get()} 而非复用旧实例，
  * 并处理 Supplier 返回 null 或抛异常的情况。
+ *
+ * <p><b>NBT 序列化</b>：{@link #write(CompoundTag)} 写 {@code plant_type}、
+ * {@code sun_cost}、{@code super_state} 三键；{@link #type} 为 {@code null} 时跳过
+ * {@code plant_type}，读回时因缺键走 {@code current} 兜底分支。
  */
 public class PlantInfo implements IPlantInfo {
 
@@ -38,6 +46,10 @@ public class PlantInfo implements IPlantInfo {
         this.type = type;
     }
 
+    /**
+     * 将本信息绑定到宿主植物：记录阳光花费，并播放地面放置音效。
+     * 外层子类（如 {@code PumpkinInfo}）覆写以额外设置外层防御基准。
+     */
     @Override
     public void placeOn(IPlantEntity plantEntity, int sunCost) {
         this.setSunCost(sunCost);
@@ -46,6 +58,10 @@ public class PlantInfo implements IPlantInfo {
         }
     }
 
+    /**
+     * 进入超级模式回调，默认仅标记 {@link #superState}。
+     * 外层子类覆写以切换到超级生命。
+     */
     @Override
     public void onSuper(IPlantEntity plantEntity) {
         this.markSuper();
@@ -115,6 +131,10 @@ public class PlantInfo implements IPlantInfo {
         return result;
     }
 
+    /**
+     * 将 {@code info} 写入 {@code compound} 的 {@code flag} 键。{@code info} 为
+     * {@code null} 时静默跳过。
+     */
     public static void write(IPlantInfo info, CompoundTag compound, String flag) {
         if (info == null) {
             return;
@@ -124,6 +144,9 @@ public class PlantInfo implements IPlantInfo {
         compound.put(flag, nbt);
     }
 
+    /**
+     * 从 NBT 读取 {@code sun_cost} 与 {@code super_state}；缺失键保持现状。
+     */
     @Override
     public void read(CompoundTag nbt) {
         if (nbt.contains("sun_cost")) {

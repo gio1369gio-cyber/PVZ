@@ -33,7 +33,9 @@ import net.minecraft.world.phys.Vec3;
  */
 public abstract class DefenceZombieEntity extends PVZZombieEntity implements IHasMultiPart  {
 
+	/** 独立防御部件（铁门 / 铁桶 / 头盔等）。 */
 	protected PVZHealthPartEntity part;
+	/** 本帧是否命中防御部件（由 {@link MultiPartEntity} 命中时置位，吸收伤害后复位）。 */
 	public boolean hitDefence = false;
 
 	public DefenceZombieEntity(EntityType<? extends PVZZombieEntity> type, Level worldIn) {
@@ -55,6 +57,9 @@ public abstract class DefenceZombieEntity extends PVZZombieEntity implements IHa
 		this.part = this.createPart();
 	}
 
+	/**
+	 * 创建防御部件实例。子类返回对应部位（铁门 / 铁桶 / 头盔）。
+	 */
 	protected abstract PVZHealthPartEntity createPart();
 
 	@Override
@@ -65,6 +70,10 @@ public abstract class DefenceZombieEntity extends PVZZombieEntity implements IHa
 		}
 	}
 
+	/**
+	 * 每 tick 同步防御部件：存活则定位到僵尸前方（按朝向与偏移），
+	 * 外层血量归零则移除部件。
+	 */
 	@Override
 	public void updateParts() {
 		if (this.canPartsExist()) {
@@ -134,18 +143,30 @@ public abstract class DefenceZombieEntity extends PVZZombieEntity implements IHa
 		return super.canOuterDefend(source) && this.hitDefence;
 	}
 
+	/**
+	 * 部件高度偏移。迷你僵尸用更小偏移。
+	 */
 	protected float getPartHeightOffset() {
 		return this.isMiniZombie() ? 0.1F : 0.2F;
 	}
 
+	/**
+	 * 部件宽度偏移（部件相对僵尸前方距离）。迷你僵尸用更小偏移。
+	 */
 	public float getPartWidthOffset() {
 		return this.isMiniZombie() ? 0.3F : 0.55F;
 	}
 
+	/**
+	 * 部件受击音效。子类返回对应部位音效。
+	 */
 	public SoundEvent getPartHurtSound() {
 		return null;
 	}
 
+	/**
+	 * 部件破碎音效。子类返回对应部位音效。
+	 */
 	public SoundEvent getPartDeathSound() {
 		return null;
 	}

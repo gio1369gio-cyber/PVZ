@@ -13,28 +13,31 @@ import java.util.Optional;
 /**
  * 弹药对外的<b>最小契约</b>。
  *
- * <p>API 层只暴露"能发射、能瞄准、能读阵营"；具体飞行 / 命中 / 穿透 / 变体
- * 由实现类承担。
+ * <p>API 层只暴露"能快照发射者、能瞄准、能读阵营 / 生命周期"；具体飞行 / 命中 /
+ * 穿透 / 变体由实现类承担。
  *
- * <p><b>典型调用顺序</b>（由发射方保证，缺一不可）：
- * <ol>
- *   <li>{@code ICanShoot.createProjectile()} 创建实例</li>
- *   <li>{@code setPos(...)} 设置位置（Minecraft {@code Entity} API）</li>
- *   <li>{@link #shootFrom(IPAZEntity)} 快照发射者参数</li>
- *   <li>{@link #aimAt(LivingEntity)} 或 {@link #aimAt(Vec3)} 瞄准</li>
- *   <li>{@code addFreshEntity(...)} 加入世界</li>
- * </ol>
+ * <p><b>适用范围</b>：本接口服务于仍以实体形式存在的老弹药——保龄球、标记箭
+ * （{@code TargetArrowEntity}）、僵尸导弹（{@code ZombotMissileEntity}）等，
+ * 由 {@code AbstractPAZProjectile} / {@code TargetArrowEntity} 实现。
+ * 植物 / 僵尸植物的常规弹药现统一走 {@link com.lying.pvz.api.projectile.BulletKind}
+ * 体系（{@code BulletEntity implements IBullet}），<b>不</b>实现本接口；
+ * 发射方见 {@code ICanShoot#getBulletKind()}。
  *
- * <p>{@link #shootFrom(IPAZEntity)} <b>必须</b>在加入世界前调用一次；
- * 飞行中不再回头读发射者。
+ * <p>{@link #shootFrom(IPAZEntity)} 应在加入世界前调用一次以快照发射者数据；
+ * 之后飞行中不再回头读发射者（此为实现约定，非接口强制）。
  */
 public interface IPAZProjectile extends IHasOwner {
 
     /**
-     * 从发射者快照参数：阵营、PROJECTILE 面技能、卡片附魔、生命周期、
-     * 弹道角度、发射者提供的效果。
+     * 从发射者快照参数。
      *
-     * <p>必须在加入世界之前调用一次。飞行中不再回头读发射者。
+     * <p>{@code AbstractPAZProjectile} 的实现快照：阵营（{@code getEntityGroupType()}）、
+     * {@code PROJECTILE} 面技能、植物卡片附魔（仅当发射者是植物）、owner UUID、
+     * 发射原点、穿透次数、弹速与基础伤害，并在末尾回调 {@code onShootFrom(shooter)}
+     * 供子类追加初始化（如变体、生命周期覆盖）。
+     * {@code TargetArrowEntity} 的实现较简单，只快照阵营与 owner。
+     *
+     * <p>应在加入世界之前调用一次；之后飞行中不再回头读发射者。
      */
     void shootFrom(IPAZEntity shooter);
 
@@ -54,12 +57,14 @@ public interface IPAZProjectile extends IHasOwner {
     GroupType getOwnerGroup();
 
     /**
-     * 剩余存活 tick。
+     * 存活时间上限（tick 数）。弹药在 {@code tickCount >= getMaxLiveTick()} 时销毁
+     * （见 {@code AbstractPAZProjectile#tick()}），因此这是<b>上限</b>而非"剩余 tick"；
+     * 发射者 / 子类可覆写默认值。
      */
     int getMaxLiveTick();
 
     /**
-     * 设置存活 tick（发射者可通过此方法覆盖默认值）。
+     * 设置存活时间上限（tick 数）。发射者可通过 {@code onShootFrom} 覆盖默认值。
      */
     void setMaxLiveTick(int ticks);
 

@@ -95,7 +95,7 @@ public class BurstKernelPultEntity extends PlantPultEntity {
     }
 
     @Override
-    protected BulletKind getBulletKind() {
+    public BulletKind getBulletKind() {
         return this.getCurrentBullet() == CornTypes.CORN ? BulletKinds.KERNEL : BulletKinds.CORN;
     }
 

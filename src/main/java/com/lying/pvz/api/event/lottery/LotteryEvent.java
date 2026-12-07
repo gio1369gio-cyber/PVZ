@@ -11,13 +11,16 @@ import org.jspecify.annotations.Nullable;
 import java.util.Optional;
 
 /**
- * 老虎机抽奖事件，每次判定后触发（服务端），未中奖也触发。
+ * 老虎机抽奖判定事件（服务端，不可取消）。
  *
- * <p>监听者可用 {@link #isWin()} 区分是否中奖；需要方块实体时自行
- * {@code level.getBlockEntity(pos)}。
+ * <p>{@code SlotMachineBlockEntity#checkResult()} 在转停后判定三格结果并发布本事件；
+ * 未中奖同样发布（{@code result} 为 {@link LotteryResult#miss()}）。事件在奖励发放
+ * 之前发布，但因不可取消，监听方不能阻止奖励。
  *
- * <p><b>无玩家场景</b>：老虎机可能被红石 / 命令 / 自动化逻辑触发，此时
- * {@link #getPlayer()} 返回 {@link Optional#empty()}。
+ * <p>奖池条目越界或奖池为空导致本轮作废时，不发布本事件。
+ *
+ * <p><b>无玩家场景</b>：启动者已离线或方块未记录启动者时 {@link #getPlayer()} 返回空；
+ * 当前代码没有红石 / 命令触发老虎机的路径。
  */
 public class LotteryEvent extends Event {
 
@@ -36,10 +39,17 @@ public class LotteryEvent extends Event {
         this.player = player;
     }
 
+    /**
+     * 老虎机所在世界（服务端）。
+     */
     public Level getLevel() {
         return this.level;
     }
 
+    /**
+     * 老虎机自身方块位置。若要取方块实体，监听方自行调用
+     * {@code level.getBlockEntity(pos)}。
+     */
     public BlockPos getPos() {
         return this.pos;
     }
@@ -51,20 +61,30 @@ public class LotteryEvent extends Event {
         return this.lotteryId;
     }
 
+    /**
+     * 本次判定结果；未中奖时为 {@link LotteryResult#miss()}。
+     */
     public LotteryResult getResult() {
         return this.result;
     }
 
+    /**
+     * 是否中奖，等价于 {@link LotteryResult#win()}。
+     */
     public boolean isWin() {
         return this.result.win();
     }
 
+    /**
+     * 连中次数：0 表示未中奖。当前判定只会产生 0 / 1 / 3，
+     * {@link LotteryResult} 中的 2 是预留值。
+     */
     public int getCount() {
         return this.result.count();
     }
 
     /**
-     * 触发抽奖的玩家；无玩家触发时返回空。
+     * 启动抽奖的玩家；启动者离线或未记录启动时返回空。
      */
     public Optional<Player> getPlayer() {
         return Optional.ofNullable(this.player);

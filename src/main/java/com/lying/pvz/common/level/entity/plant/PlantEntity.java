@@ -17,16 +17,13 @@ import com.lying.pvz.api.entity.plant.IPlantEntity;
 import com.lying.pvz.api.entity.plant.IPlantInfo;
 import com.lying.pvz.common.damage.PvZEntityDamageSource;
 import com.lying.pvz.common.impl.SkillTypes;
-import com.lying.pvz.common.impl.plant.PVZPlants;
 import com.lying.pvz.common.init.*;
 import com.lying.pvz.common.level.entity.AbstractPAZEntity;
 import com.lying.pvz.common.level.entity.ai.goal.PVZLookRandomlyGoal;
 import com.lying.pvz.common.level.entity.drop.SunEntity;
 import com.lying.pvz.common.level.entity.plant.light.GoldLeafEntity;
-import com.lying.pvz.common.level.entity.plant.magic.CoffeeBeanEntity;
 import com.lying.pvz.common.level.item.card.AbstractCardItem;
 import com.lying.pvz.common.level.item.card.CardPlacementService;
-import com.lying.pvz.common.level.item.card.PlantCardItem;
 import com.lying.pvz.common.tag.PvZEntityTypeTags;
 import com.lying.pvz.utils.ConfigUtil;
 import com.lying.pvz.utils.EffectUtil;
@@ -80,6 +77,41 @@ import java.util.Set;
 
 /**
  * 植物实体基类。
+ *
+ * <p>继承 {@link AbstractPAZEntity}，在其公共机制之上补齐植物专属能力：
+ * 实现 {@link IPlantEntity}，以及 {@link ICanWilt}（枯萎）、{@link ICanSleep}（睡眠）、
+ * {@link ICanSuperMode}（超级模式）、{@link ICanPlaceOuter}（外层植物）、
+ * {@link ICanBeUpgraded}（升级）、{@link ICanBeCollidedBy}（植物间碰撞）六个能力契约。
+ *
+ * <p><b>内 / 外层植物</b>：{@link #innerPlant} 是本体（构造时按 {@link #getPlantType()} 建
+ * {@link PlantInfo}），{@link #outerPlant} 是叠加的外层（南瓜壳等）。外层经
+ * {@link #placeOuter(IPlantType, int)} 放置、{@link #removeOuter()} 移除，状态以
+ * {@link PAZState#PUMPKIN} 标记；外层防御被击破时 {@link #onOuterDefenceBroken()} 自动移除。
+ *
+ * <p><b>同步数据</b>：额外维护四个计时器——{@link #SUPER_TIME}、{@link #ATTACK_TIME}、
+ * {@link #GOLD_TIME}、{@link #BOOST_TIME}，均为 {@code int}。
+ *
+ * <p><b>生命周期</b>：{@link #pazTick()} 叠加 {@link #plantTick()} 与 {@link #normalPlantTick()}
+ * 两段。{@link #plantTick()} 处理枯萎判定、超级计时、睡眠切换、XZ 锁定与水生浮力；
+ * {@link #normalPlantTick()} 仅在 {@link #canNormalUpdate()}（未冻结/未黄油/未睡觉）时执行
+ * 黄金地块产阳光等常规逻辑。
+ *
+ * <p><b>枯萎</b>：{@link #shouldWilt()} 判定是否缺水 / 支撑失效，免疫可通过
+ * {@link #setImmuneToWeak(boolean)} 或 {@link PlantTrait#IMMUNE_TO_WILT} 达成；
+ * 水生植物由 {@link #isWaterSupportBlock(Level, BlockPos)} 检查水体支撑。
+ *
+ * <p><b>超级模式</b>：{@link #makeSuper()} 为统一入口，采用"外层优先"语义——有外层且未超级化时
+ * 只强化外层，否则才让内层进入超级模式（{@link PAZState#SUPER}）。
+ *
+ * <p><b>升级</b>：{@link #onUpgrade(IPlantEntity)} 将旧植物的技能、附魔、外层植物与睡眠状态
+ * 合并进新植物（见 {@link #mergeUpgradeDataFrom(PlantEntity)}）后丢弃旧实体。
+ *
+ * <p><b>命中 / 碰撞</b>：{@link #canBeHitBy(Entity)} 与 {@link #canBeTargetBy(LivingEntity)}
+ * 在带金属（{@link #hasMetal()}，即梯子）时不可命中；{@link #push(Entity)} 处理同格植物
+ * 叠放造成的枯萎伤害。
+ *
+ * <p><b>免疫</b>：{@link #isInvulnerableTo(ServerLevel, DamageSource)} 在超级模式下免疫绝大多数
+ * 伤害（见 {@link #isPlantImmuneTo(DamageSource)}），但虚空 / 创造 / 枯萎伤害除外。
  */
 public abstract class PlantEntity extends AbstractPAZEntity
         implements IPlantEntity, ICanWilt, ICanSleep, ICanSuperMode,
@@ -236,6 +268,12 @@ public abstract class PlantEntity extends AbstractPAZEntity
         }
     }
 
+    /**
+     * 服务端常规 tick 逻辑。仅在 {@link #canNormalUpdate()} 成立时执行。
+     *
+     * <p>当前唯一职责：站在黄金地块上时累计 {@link #GOLD_TIME}，
+     * 达到 {@link GoldLeafEntity#GOLD_GEN_CD} 后在该位置生成一份阳光并清零计时。
+     */
     protected void normalPlantTick() {
         if (!this.level().isClientSide() && this.getGoldTime() < GoldLeafEntity.GOLD_GEN_CD) {
             Block block = this.level().getBlockState(this.blockPosition().below()).getBlock();
@@ -407,6 +445,12 @@ public abstract class PlantEntity extends AbstractPAZEntity
         return this.getOuterPlantInfo().isEmpty();
     }
 
+    /**
+     * 放置外层植物（如南瓜壳）。要求 {@code type} 具有 {@link PlantTrait#OUTER} 特性，
+     * 否则记录错误日志并忽略。成功后把外层信息绑定到 {@link #outerPlant}，
+     * 调用 {@link IPlantInfo#placeOn(IPlantEntity, int)} 完成宿主侧初始化，
+     * 并置 {@link PAZState#PUMPKIN}。
+     */
     @Override
     public void placeOuter(IPlantType type, int sunCost) {
         if (!type.hasTrait(PlantTrait.OUTER)) {
@@ -470,6 +514,11 @@ public abstract class PlantEntity extends AbstractPAZEntity
         this.discard();
     }
 
+    /**
+     * 把旧植物（{@code oldPlant}）的成长数据合并进本实体：技能取两侧逐级较大值
+     * （受新植物类型允许技能集约束），附魔取等级较大值，外层植物重新绑定宿主并恢复
+     * 剩余防御生命，最后继承睡眠状态。供 {@link #onUpgrade(IPlantEntity)} 在丢弃旧实体前调用。
+     */
     private void mergeUpgradeDataFrom(PlantEntity oldPlant) {
         SkillLevels merged = mergeSkills(
                 this.getPlantType().getSkills(),
@@ -678,6 +727,10 @@ public abstract class PlantEntity extends AbstractPAZEntity
         return super.doHurtTarget(level, target);
     }
 
+    /**
+     * 治疗逻辑。若 {@code plantType} 是外层植物（{@link PlantTrait#OUTER}），治疗外层防御生命；
+     * 否则治疗本体生命。成功治疗时附加再生粒子效果并播放生成音效，返回是否实际生效。
+     */
     public boolean onHealBy(IPlantType plantType, float percent) {
         boolean healed;
         if (plantType.hasTrait(PlantTrait.OUTER)) {
@@ -834,6 +887,10 @@ public abstract class PlantEntity extends AbstractPAZEntity
         this.addEffect(effect);
     }
 
+    /**
+     * 清理给定包围盒内、能被 {@code entity} 攻击到的植物的梯子（金属标记）。
+     * 用于被攻击方（如梯子僵尸）清空沿途植物的梯子。
+     */
     public static void clearLadders(LivingEntity entity, AABB aabb) {
         entity.level().getEntitiesOfClass(PlantEntity.class, aabb, target ->
                 target.hasMetal() && !EntityUtil.checkCanEntityBeAttack(entity, target)

@@ -10,6 +10,12 @@ import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 /**
  * 客户端事件注册入口。
  *
+ * <p>{@link #register(IEventBus)} 在客户端 mod 构造时挂载
+ * {@link FMLClientSetupEvent} 监听；事件触发时依次：
+ * <ol>
+ *   <li>填充模型 / 贴图 / 缩放注册表（{@code PVZModelRegistrations}）；</li>
+ *   <li>注入客户端查询视图（{@code PVZClientLookupImpl}）。</li>
+ * </ol>
  */
 public final class PVZClientSetup {
 

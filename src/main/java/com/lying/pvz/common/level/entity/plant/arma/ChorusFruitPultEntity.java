@@ -67,7 +67,7 @@ public class ChorusFruitPultEntity extends PlantPultEntity {
     }
 
     @Override
-    protected BulletKind getBulletKind() {
+    public BulletKind getBulletKind() {
         return BulletKinds.CHORUS_FRUIT;
     }
 

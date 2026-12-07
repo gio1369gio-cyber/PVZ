@@ -14,17 +14,22 @@ import java.util.function.Predicate;
 /**
  * 技能等级集合，不可变。
  *
- * <p>key 为 {@link ISkillType#getID()}，value 为等级（{@code > 0}）。
- * 等级 {@code <= 0} 等价于不存在，{@link #with(Identifier, int)} 传非正值会移除该项。
+ * <p>key 为 {@link ISkillType#getID()}，value 为等级。约定等级为正数，且
+ * {@link #with(Identifier, int)} 传入非正值时等价于移除该项；但本记录与
+ * {@link #CODEC} / {@link #STREAM_CODEC} 本身<b>不会清洗</b>非正值——
+ * 直接构造或反序列化出 {@code 0} / 负等级时，{@link #get(Identifier)} 会原样返回。
  *
- * <p>同一份数据结构既用于卡片（{@code CARD_SKILLS} 组件），
- * 也用于实体（{@code IPAZEntity#getSkillLevels()}），保证传导模型一致。
- *
+ * <p>构造时通过 {@code Map.copyOf} 做浅不可变快照，后续所有写操作都返回新实例。
+ * 同一份结构既用于卡片（{@code CARD_SKILLS} 组件），也用于实体
+ * （{@code IPAZEntity#getSkillLevels()}）与弹药（{@code projectileSkills}），
+ * 保证传导模型一致。
  */
 public record SkillLevels(Map<Identifier, Integer> levels) {
 
+    /** 空集合；各处用作默认值。 */
     public static final SkillLevels EMPTY = new SkillLevels(Map.of());
 
+    /** 持久化编解码，字段名 {@code levels}；按原样读写，不做等级范围校验。 */
     public static final Codec<SkillLevels> CODEC = RecordCodecBuilder.<SkillLevels>create(instance ->
             instance.group(
                     Codec.unboundedMap(Identifier.CODEC, Codec.INT)
@@ -33,6 +38,7 @@ public record SkillLevels(Map<Identifier, Integer> levels) {
             ).apply(instance, SkillLevels::new)
     );
 
+    /** 网络同步编解码，用于 {@code CARD_SKILLS} 组件与实体同步数据。 */
     public static final StreamCodec<ByteBuf, SkillLevels> STREAM_CODEC =
             StreamCodec.<ByteBuf, SkillLevels, Map<Identifier, Integer>>composite(
                     ByteBufCodecs.<ByteBuf, Identifier, Integer, Map<Identifier, Integer>>map(
@@ -44,18 +50,22 @@ public record SkillLevels(Map<Identifier, Integer> levels) {
                     SkillLevels::new
             );
 
+    /** 规范构造器：把入参 Map 复制为不可变 Map。 */
     public SkillLevels {
         levels = Map.copyOf(levels);
     }
 
+    /** 按技能 ID 取等级；未记录时返回 0。 */
     public int get(Identifier skillID) {
         return this.levels.getOrDefault(skillID, 0);
     }
 
+    /** 按技能类型取等级，等价于 {@code get(type.getID())}。 */
     public int getLevel(ISkillType type) {
         return this.get(type.getID());
     }
 
+    /** 是否没有任何技能等级记录。 */
     public boolean isEmpty() {
         return this.levels.isEmpty();
     }

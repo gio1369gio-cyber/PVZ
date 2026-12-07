@@ -6,12 +6,18 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.Event;
 
 /**
- * 召唤卡成功使用事件。
+ * 召唤卡成功使用事件（服务端，不可取消）。
  *
- * <p>在卡片成功召唤（放置植物 / 生成实体 / 放置方块）后触发（服务端）。
- * 阳光已扣除、冷却已应用、实体已生成。
+ * <p>在卡片完成生效后发布：此时阳光已扣除、冷却已写入（非创造模式）、
+ * 植物实体或植物方块已生成，监听方只能观察，无法回滚。
  *
- * <p>本事件不继承 {@code ICancellableEvent}——卡片已经生效，监听方只能观察。
+ * <p>两条路径都会发布本事件：
+ * <ul>
+ *   <li>{@code AbstractCardItem#commitUse}：实体型卡片（含模仿者卡）；</li>
+ *   <li>{@code CardPlacementService#doPlace}：放置方块形态的植物。</li>
+ * </ul>
+ * 两者都先调用 {@code onUsedSuccessfully}（扣阳光 / 写冷却 / 消耗一次性卡），
+ * 再发布本事件。创造模式下不扣阳光、不写冷却，但事件仍会发布。
  */
 public class SummonCardUseEvent extends Event {
 
@@ -30,13 +36,16 @@ public class SummonCardUseEvent extends Event {
         this.content = content;
     }
 
+    /**
+     * 使用卡片的玩家。
+     */
     public Player getPlayer() {
         return this.player;
     }
 
     /**
-     * 玩家手持的卡片物品栈。
-     * <p>普通卡：{@code getItem()} 即卡片本身；模仿者卡：外部模仿者卡。
+     * 玩家手持的卡片物品栈。普通卡即卡片本身；模仿者卡为外部模仿者卡，
+     * 需要实际生效的内部卡时用 {@link #getContent()} 的 {@code effectiveStack()}。
      */
     public ItemStack getHeldStack() {
         return this.heldStack;

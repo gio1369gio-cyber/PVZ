@@ -6,28 +6,33 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 
 /**
- * 一个正在运行的挑战实例。
+ * 一个正在运行的挑战（raid）实例。
  *
- * <p>本接口是 {@code RaidEvent} 等事件参数的类型，也是 {@link IRaidAPI} 查询方法的返回类型。
- * 实现层不得在本接口之外向调用方泄漏具体的 {@code Challenge} 类。
+ * <p>本接口是 {@code RaidEvent} 的事件参数类型，也是 {@link IRaidAPI} 查询方法的返回类型。
+ * 实现层不应向调用方泄漏具体的 {@code ChallengeInstance} 类。
+ *
+ * <p>实例仅存在于服务端，由 {@code ChallengeTicker} 驱动，
+ * 经 {@code ChallengeData} 按维度保存并支持快照恢复。
  */
 public interface IChallenge {
 
     /**
-     * 该实例对应的挑战类型 ID（即 JSON 中配置的 key）。
+     * 挑战类型 ID，即数据包文件路径
+     * （{@code data/<namespace>/challenges/<path>.json}），
+     * 由加载器在解析完成后注入，不是 JSON 内的字段。
      */
     Identifier getID();
 
     /**
-     * 挑战名称。
+     * 显示名称。
      *
-     * <p>由实现基于 {@link #getID()} 生成，默认查翻译键
-     * {@code raid.<namespace>.<path>}。
+     * <p>当前实现返回 {@link IChallengeDefinition#getTitle()} 的副本，
+     * 而不是按 ID 拼翻译键。
      */
     MutableComponent getName();
 
     /**
-     * 挑战中心位置。
+     * 挑战中心位置。刷怪坐标以此为中心推导，胜利奖励礼盒也生成在这里。
      */
     BlockPos getCenter();
 
@@ -37,7 +42,7 @@ public interface IChallenge {
     ServerLevel getWorld();
 
     /**
-     * 该实例所使用的定义（datapack 数据）。
+     * 本实例绑定的挑战定义（数据包数据）。
      */
     IChallengeDefinition getDefinition();
 }

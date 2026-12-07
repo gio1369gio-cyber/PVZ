@@ -1,7 +1,6 @@
 package com.lying.pvz.common.level.entity.bowling;
 
 import com.lying.pvz.api.entity.ability.GroupType;
-import com.lying.pvz.api.entity.projectile.ProjectileTrajectory;
 import com.lying.pvz.common.init.PvZSoundRegister;
 import com.lying.pvz.common.level.entity.projectile.AbstractPAZProjectile;
 import com.lying.pvz.utils.EntityUtil;
@@ -66,17 +65,7 @@ public abstract class AbstractBowlingProjectile extends AbstractPAZProjectile {
     /* ================================================================== */
 
     @Override
-    public ProjectileTrajectory getTrajectory() {
-        return ProjectileTrajectory.DIRECT;
-    }
-
-    @Override
     public boolean isHoming() {
-        return false;
-    }
-
-    @Override
-    public boolean isBallistic() {
         return false;
     }
 

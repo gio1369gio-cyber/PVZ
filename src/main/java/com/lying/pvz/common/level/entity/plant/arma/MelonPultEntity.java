@@ -28,7 +28,7 @@ public class MelonPultEntity extends PlantPultEntity {
 	}
 
 	@Override
-	protected @Nullable BulletKind getBulletKind() {
+	public @Nullable BulletKind getBulletKind() {
 		return BulletKinds.MELON;
 	}
 

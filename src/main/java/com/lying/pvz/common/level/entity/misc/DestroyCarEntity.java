@@ -36,6 +36,12 @@ public class DestroyCarEntity extends AbstractOwnerEntity {
 		this.tickCollision();
 	}
 
+	/**
+	 * 按抛物线解算初速度：从高空 {@link #height} 落下，考虑目标的移动提前量
+	 * （目标速度 × 飞行时间），使破坏车能命中移动中的目标。
+	 *
+	 * @param target 目标
+	 */
 	public void shootPultBullet(LivingEntity target) {
 		if (target == null) {
 			return;
@@ -54,6 +60,9 @@ public class DestroyCarEntity extends AbstractOwnerEntity {
 		this.setDeltaMovement(vxz * dx / dxz, vy + MathUtil.getRandomFloat(this.random) / 10, vxz * dz / dxz);
 	}
 
+	/**
+	 * 碰撞检测：每 15 tick 对周围生物造成其最大生命 100% 的致命伤害。
+	 */
 	private void tickCollision() {
 		if (this.level() instanceof ServerLevel serverLevel && this.tickCount % 15 == 0) {
 			EntityUtil.getTargetableEntities(this.getOwnerOrSelf(), this.getBoundingBox().inflate(1F))

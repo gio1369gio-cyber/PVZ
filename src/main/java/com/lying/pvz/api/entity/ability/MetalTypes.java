@@ -26,6 +26,13 @@ public enum MetalTypes {
     POGO;
 
 
+    /**
+     * 金属类型对应的掉落 / 展示物品。
+     *
+     * <p>{@code LADDER} 返回钢梯的 Item 形式，镐返回原版铁镐；
+     * {@code EMPTY} / {@code POGO} 等未显式配置的条目回退为铁锭。
+     * 磁铁菇用它在吸走金属后生成掉落物。
+     */
     public static Item getMetalItem(MetalTypes type) {
         switch (type) {
             case BUCKET_HEAD: return PvZItemRegister.BUCKET_HEAD.get();

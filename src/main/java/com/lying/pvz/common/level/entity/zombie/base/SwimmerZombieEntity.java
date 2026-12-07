@@ -23,6 +23,7 @@ import net.minecraft.world.level.pathfinder.PathType;
  */
 public abstract class SwimmerZombieEntity extends PVZZombieEntity {
 
+	/** 水中进入旋转攻击姿态的目标距离平方阈值。 */
 	private static final float UP_DISTANCE = 10;
 
 	public SwimmerZombieEntity(EntityType<? extends PVZZombieEntity> type, Level worldIn) {

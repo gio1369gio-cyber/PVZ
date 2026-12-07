@@ -102,7 +102,7 @@ public class KernelPultEntity extends PlantPultEntity {
 	}
 
 	@Override
-	protected @Nullable BulletKind getBulletKind() {
+	public @Nullable BulletKind getBulletKind() {
 		return (this.isPlantInSuperMode() || this.getCurrentBullet() == CornTypes.BUTTER)
 				? BulletKinds.BUTTER
 				: BulletKinds.KERNEL;

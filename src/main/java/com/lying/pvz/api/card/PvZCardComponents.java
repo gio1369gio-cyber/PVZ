@@ -12,7 +12,13 @@ import java.util.function.UnaryOperator;
 
 /**
  * 卡片相关的数据组件 key。
- * ...
+ *
+ * <p>集中定义卡片物品（植物卡、模仿者卡）挂载的 DataComponent 类型，
+ * 供卡片解析技能、附魔与模仿内容时读取。目前包含：
+ * <ul>
+ *   <li>{@link #CARD_SKILLS}：卡片附加的技能等级；</li>
+ *   <li>{@link #IMITATED_CARD}：模仿者卡内部卡的内容槽。</li>
+ * </ul>
  */
 public final class PvZCardComponents {
 

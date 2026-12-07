@@ -22,17 +22,10 @@ public final class BulletLauncher {
     private BulletLauncher() {
     }
 
-    public static @Nullable BulletEntity launch(
-            ServerLevel level,
-            @Nullable EntityType<? extends BulletEntity> type,
-            Entity shooter,
-            GroupType group,
-            BulletKind kind,
-            ShotSpec spec,
-            Vec3 position,
-            @Nullable LivingEntity target,
-            @Nullable Vec3 direction
-    ) {
+    public static @Nullable BulletEntity launch(ServerLevel level,
+            @Nullable EntityType<? extends BulletEntity> type, Entity shooter,
+            GroupType group, BulletKind kind, ShotSpec spec, Vec3 position,
+            @Nullable LivingEntity target, @Nullable Vec3 direction) {
         if (type == null) {
             return null;
         }
@@ -53,16 +46,9 @@ public final class BulletLauncher {
     /**
      * 以指定初速度发射（不做瞄准）。土豆雷的随机散射使用。
      */
-    public static @Nullable BulletEntity launchRaw(
-            ServerLevel level,
-            @Nullable EntityType<? extends BulletEntity> type,
-            Entity shooter,
-            GroupType group,
-            BulletKind kind,
-            ShotSpec spec,
-            Vec3 position,
-            Vec3 velocity
-    ) {
+    public static @Nullable BulletEntity launchRaw(ServerLevel level,
+            @Nullable EntityType<? extends BulletEntity> type, Entity shooter,
+            GroupType group, BulletKind kind, ShotSpec spec, Vec3 position, Vec3 velocity) {
         if (type == null) {
             return null;
         }
@@ -81,16 +67,10 @@ public final class BulletLauncher {
     /**
      * 朝固定坐标发射（投石车/玉米炮对地面目标）。
      */
-    public static @Nullable BulletEntity launchAtPoint(
-            ServerLevel level,
+    public static @Nullable BulletEntity launchAtPoint(ServerLevel level,
             @Nullable EntityType<? extends BulletEntity> type,
-            Entity shooter,
-            GroupType group,
-            BulletKind kind,
-            ShotSpec spec,
-            Vec3 position,
-            Vec3 point
-    ) {
+            Entity shooter, GroupType group, BulletKind kind,
+            ShotSpec spec, Vec3 position, Vec3 point) {
         if (type == null) {
             return null;
         }

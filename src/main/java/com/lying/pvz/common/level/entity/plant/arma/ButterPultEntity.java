@@ -24,7 +24,7 @@ public class ButterPultEntity extends KernelPultEntity {
 	}
 
 	@Override
-	protected @Nullable BulletKind getBulletKind() {
+	public @Nullable BulletKind getBulletKind() {
 		return BulletKinds.BUTTER;
 	}
 

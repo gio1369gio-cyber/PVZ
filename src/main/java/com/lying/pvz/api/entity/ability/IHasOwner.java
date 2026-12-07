@@ -4,7 +4,10 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * 拥有者信息。
+ * 拥有者信息。由 {@code IPAZEntity} 继承，{@code AbstractOwnerEntity} / 掉落物等也实现。
+ *
+ * <p>调用方常用它做队伍归属（{@code EntityUtil#getEntityTeam}）与权限判定；
+ * 弹药侧用 {@code setOwnerUUID(...)} 记录发射者。
  */
 public interface IHasOwner {
 

@@ -30,8 +30,8 @@ import net.minecraft.world.level.Level;
  *   <li><b>范围清场</b>：{@link #kickEnemiesNearby()} 在 {@code tickCount % 10 == 0} 时对
  *       {@code kickRange} 内可攻击目标造成伤害（植物直接置 0 血；生物受攻击属性伤害并击飞）。</li>
  *   <li><b>碾压推挤</b>：{@link #doPush} 每 5 tick 对可攻击的推挤目标按血量百分比造成挤压伤害。</li>
- *   <li><b>禁止跨维度与自然消失</b>： 返回 false，
- *       {@link #removeWhenFarAway} 返回 false，{@link #canBeRemove} 置 false。</li>
+ *   <li><b>禁止跨维度与自然消失</b>：{@link #canTeleport} 返回 false，
+ *       {@link #removeWhenFarAway} 返回 false，{@code canBeRemove} 置 false。</li>
  *   <li><b>能力关闭</b>：禁用魅惑/冰冻/迷你/隐身/Bungee 偷取；召唤僵尸 {@code canCollideWithZombie}
  *       仍为 false，避免同类互推。</li>
  * </ul>
@@ -43,13 +43,21 @@ public abstract class AbstractBossZombieEntity extends PVZZombieEntity {
 
 	protected final ServerBossEvent bossInfo = new ServerBossEvent(this.uuid,
 			this.getDisplayName(), BossEvent.BossBarColor.RED, BossEvent.BossBarOverlay.PROGRESS);
+	/** 周围实体计数刷新间隔（tick）。 */
 	protected int refreshCountCD = 30;
+	/** 出生后免伤窗口（tick）。 */
 	protected int spawnImmuneCD = 100;
+	/** 范围清场半径（方块）。0 表示禁用。 */
 	protected float kickRange = 0;
+	/** 召唤僵尸的周围上限。 */
 	protected int maxZombieSurround = 40;
+	/** 周围植物上限。 */
 	protected int maxPlantSurround = 50;
+	/** 缓存的周围植物数量（按 {@link #refreshCountCD} 刷新）。 */
 	protected int nearbyPlantCount = 0;
+	/** 缓存的周围僵尸数量。 */
 	protected int nearbyZombieCount = 0;
+	/** 脱战（无目标）累计 tick，用于脱战自愈判定。 */
 	private int noTargetTick = 0;
 
 	public AbstractBossZombieEntity(EntityType<? extends PVZZombieEntity> type, Level worldIn) {
@@ -84,6 +92,10 @@ public abstract class AbstractBossZombieEntity extends PVZZombieEntity {
 		}
 	}
 
+	/**
+	 * 范围清场：每 10 tick 对 {@link #kickRange} 内的可攻击目标——植物直接击杀，
+	 * 生物受攻击属性伤害并被击飞。
+	 */
 	public void kickEnemiesNearby() {
 		if (!(this.level() instanceof ServerLevel serverLevel)) {
 			return;
@@ -108,6 +120,11 @@ public abstract class AbstractBossZombieEntity extends PVZZombieEntity {
 		});
 	}
 
+	/**
+	 * 脱战自愈：无目标时累计 {@link #noTargetTick}，达到 40 后每 tick {@code heal(1)}。
+	 *
+	 * @param percent 当前血量百分比（当前未使用，保留供子类覆写）
+	 */
 	public void checkAndHeal(float percent) {
 		if (this.getTarget() == null) {
 			if (++this.noTargetTick >= 40) {
@@ -150,11 +167,18 @@ public abstract class AbstractBossZombieEntity extends PVZZombieEntity {
 		}
 	}
 
+	/**
+	 * 召唤附属僵尸：复制召唤者数据并在 {@code pos} 生成。子类在
+	 * {@code onBossSummon} 系列里调用以生成 Bungee / 元素球 / 投车等。
+	 */
 	public void onBossSummon(PVZZombieEntity zombie, BlockPos pos) {
 		com.lying.pvz.utils.ZombieUtil.copySummonZombieData(this, zombie);
 		EntityUtil.onEntitySpawn(this.level(), zombie, pos);
 	}
 
+	/**
+	 * 统计 50 格内可攻击的植物数量。
+	 */
 	protected int getNearbyPlantCount() {
 		final float range = 50;
 		return this.level().getEntitiesOfClass(PlantEntity.class,
@@ -163,6 +187,9 @@ public abstract class AbstractBossZombieEntity extends PVZZombieEntity {
 		).size();
 	}
 
+	/**
+	 * 统计 40 格内不可攻击的僵尸（即友方）数量。
+	 */
 	protected int getNearbyZombieCount() {
 		final float range = 40;
 		return this.level().getEntitiesOfClass(PVZZombieEntity.class,
@@ -181,11 +208,11 @@ public abstract class AbstractBossZombieEntity extends PVZZombieEntity {
 		return false;
 	}
 
-
 	@Override
 	public boolean canTeleport(Level from, Level to) {
 		return false;
 	}
+
 	@Override
 	protected SoundEvent getAmbientSound() {
 		return null;

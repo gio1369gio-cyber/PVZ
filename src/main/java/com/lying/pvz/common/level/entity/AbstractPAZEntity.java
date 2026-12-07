@@ -58,19 +58,53 @@ import java.util.UUID;
 /**
  * 植物与僵尸的共同实现基类。
  *
- * <p><b>技能</b>：{@link SkillLevels} 直接存于 {@link #SKILLS} synched data，
- * 经 {@link PVZEntityDataSerializers#SKILL_LEVELS} 编码，API 层永远读 {@link SkillLevels}。
+ * <p>继承 {@link PathfinderMob} 并实现 {@link IPAZEntity} 与 {@link Mark.Holder}，
+ * 把植物与僵尸共有的同步数据、属性、技能、状态、防御与掉落逻辑集中于此。
+ *
+ * <p><b>同步数据</b>：通过 synched data 维护以下键（见 {@link #defineSynchedData}）——
+ * <ul>
+ *   <li>{@link #OWNER_UUID}：归属玩家，类型 {@code Optional<UUID>}，经
+ *       {@link PVZEntityDataSerializers#OPTIONAL_UUID} 编码；</li>
+ *   <li>{@link #SKILLS}：{@link SkillLevels} 技能等级，经
+ *       {@link PVZEntityDataSerializers#SKILL_LEVELS} 编码，API 层永远读写 {@link SkillLevels}；</li>
+ *   <li>{@link #STATES}：状态位掩码（{@code int}），语义全部由 {@link PAZState} 分配；</li>
+ *   <li>{@link #EXIST_TICK}：存活 tick 计数（{@code int}），服务端每 tick 自增（见 {@link #pazTick()}）；</li>
+ *   <li>{@link #MARK_VIEWS}：标记视图列表，经 {@link PVZEntityDataSerializers#MARK_VIEWS} 编码。</li>
+ * </ul>
+ *
+ * <p><b>技能</b>：{@link #getSkillLevels()} 直接读 {@link #SKILLS}；
+ * {@link #applySkillLevels(SkillLevels)} 替换技能并立即 {@link #initAttributes()} 刷新受技能影响的属性；
+ * {@link #getSkillValue(ISkillType)} 按当前等级返回浮点数值。
+ * 生成时经 {@link #randomInitSkills(AbstractPAZEntity, int)} 随机分配，或从 NBT 恢复。
  *
  * <p><b>状态</b>：位掩码存在 {@link #STATES}，但语义全部由 {@link PAZState} 统一分配。
  * 子类不再定义 bit 常量，统一走 {@link #hasState(PAZState)} / {@link #setState(PAZState, boolean)}。
- * 这解决了旧版“植物 bit0 = 梯子、僵尸 bit0 = 魅惑”的冲突。
+ * 这解决了旧版“植物 bit0 = 梯子、僵尸 bit0 = 魅惑”的位冲突。
+ * 状态变化通过 {@link #onSyncedDataUpdated} 触发 {@link #updatePAZStates()} 派发给子类。
+ *
+ * <p><b>防御</b>：{@link PvZAttributes#INNER_DEFENCE_HP} / {@link PvZAttributes#OUTER_DEFENCE_HP}
+ * 两条防御生命在 {@link #initAttributes()} 中由 {@link #getInnerLife()} / {@link #getOuterLife()} 初始化；
+ * 伤害吸收走静态管线 {@link #damageOuterDefence(LivingDamageEvent.Pre)} 与
+ * {@link #damageInnerDefence(LivingDamageEvent.Pre)}，命中时回调
+ * {@link #onOuterDefenceHurt()} / {@link #onOuterDefenceBroken()} /
+ * {@link #onInnerDefenceHurt()} / {@link #onInnerDefenceBroken()} 供子类覆写。
  *
  * <p><b>可命中性</b>：{@link #canBeHitBy(Entity)} 默认返回 {@code true}。
  * 植物覆写“有外层 / 有梯子时不可命中”，僵尸覆写“升起时不可命中”。
- * 弹药侧两步判定：先比 {@code ownerGroup}，再问本方法。
+ * 弹药侧两步判定：先比 {@code ownerGroup} 阵营，再问本方法。
  *
  * <p><b>护甲</b>：{@link #getArmor()} / {@link #getArmorToughness()} 返回 {@code float}，
- * 与 {@code getSkillValue(...)} 的浮点语义一致，不再静默截断。
+ * 与 {@link #getSkillValue(ISkillType)} 的浮点语义一致，不再静默截断；
+ * 在 {@link #refreshBaseAttributes()} 中写入原版护甲属性。
+ *
+ * <p><b>掉落</b>：正常掉落表 {@link #NORMAL_DROP_LIST} 惰性初始化（见
+ * {@link #ensureNormalDropListInitialized()}），权重受配置
+ * {@code EntitySettings.DropChanceMultiper} 影响；特殊掉落由子类覆写
+ * {@link #getDropSpecialList()} 提供。
+ *
+ * <p><b>NBT</b>：{@link #addAdditionalSaveData(ValueOutput)} / {@link #readAdditionalSaveData(ValueInput)}
+ * 序列化归属、状态、存活 tick、防御生命与技能；读档后调用
+ * {@link #refreshAttributesForVersionUpgrade()} 兼容跨版本属性刷新。
  */
 public abstract class AbstractPAZEntity extends PathfinderMob implements IPAZEntity, Mark.Holder {
 
@@ -197,6 +231,10 @@ public abstract class AbstractPAZEntity extends PathfinderMob implements IPAZEnt
         pazEntity.initAttributes();
     }
 
+    /**
+     * 服务端生成收尾：若 {@code tag} 携带技能数据则据此恢复技能，播放生成音效，
+     * 初始化属性并刷新状态。客户端不执行任何逻辑。
+     */
     public void finalizeSpawn(@Nullable CompoundTag tag) {
         if (!this.level().isClientSide()) {
             if (tag != null && tag.contains(SkillTypes.SKILL_TAG)) {
@@ -303,6 +341,12 @@ public abstract class AbstractPAZEntity extends PathfinderMob implements IPAZEnt
     /* 防御伤害管线                                                        */
     /* ================================================================== */
 
+    /**
+     * 外层防御伤害吸收。挂载于 {@code LivingDamageEvent.Pre}：若实体可外层防御
+     * （{@link #canOuterDefend(DamageSource)}）且仍有外层生命，则先由外层生命抵扣伤害，
+     * 再写回剩余伤害。生命未耗尽触发 {@link #onOuterDefenceHurt()}，耗尽触发
+     * {@link #onOuterDefenceBroken()}。
+     */
     public static void damageOuterDefence(final LivingDamageEvent.Pre ev) {
         float amount = ev.getNewDamage();
         if (amount <= 0) {
@@ -325,6 +369,11 @@ public abstract class AbstractPAZEntity extends PathfinderMob implements IPAZEnt
         ev.setNewDamage(amount);
     }
 
+    /**
+     * 内层防御伤害吸收。挂载于 {@code LivingDamageEvent.Pre}，语义与外层一致：
+     * 用内层生命抵扣伤害，未耗尽触发 {@link #onInnerDefenceHurt()}，
+     * 耗尽触发 {@link #onInnerDefenceBroken()}。无 {@code canInnerDefend} 门槛，任何实体有内层生命即生效。
+     */
     public static void damageInnerDefence(final LivingDamageEvent.Pre ev) {
         float amount = ev.getNewDamage();
         if (amount <= 0) {
@@ -387,8 +436,8 @@ public abstract class AbstractPAZEntity extends PathfinderMob implements IPAZEnt
     }
 
     /**
-     * 弹药可命中性。默认 {@code true}；植物覆写“外层 / 梯子不可命中”，
-     * 僵尸覆写“升起不可命中”。
+     * 弹药可命中性。默认 {@code true}；植物仅在带金属覆层 / 梯子时返回 {@code false}，
+     * 僵尸在升起动画中返回 {@code false}。
      *
      * <p>弹药侧 {@code shouldHit} 先比 {@code ownerGroup}，再调本方法。
      */
@@ -420,6 +469,7 @@ public abstract class AbstractPAZEntity extends PathfinderMob implements IPAZEnt
     @Override
     public void die(DamageSource source) {
         super.die(source);
+        // 被保龄球弹丸（且已造成伤害）击杀时不掉落，避免重复触发掉落结算。
         if (source instanceof PvZEntityDamageSource pds
                 && pds.getDirectEntity() instanceof AbstractBowlingProjectile
                 && pds.getDamageCount() > 0) {
@@ -495,6 +545,11 @@ public abstract class AbstractPAZEntity extends PathfinderMob implements IPAZEnt
         }
     }
 
+    /**
+     * 依据 {@link #getPAZState()} 位掩码刷新子类内部状态字段的钩子。
+     * 在 {@link #onSyncedDataUpdated}（状态同步）与 {@link #finalizeSpawn(CompoundTag)} /
+     * {@link #readAdditionalSaveData(ValueInput)}（生成 / 读档）后被调用。默认空实现。
+     */
     protected void updatePAZStates() {
     }
 
@@ -693,10 +748,16 @@ public abstract class AbstractPAZEntity extends PathfinderMob implements IPAZEnt
     /* 生命 / 防御                                                         */
     /* ================================================================== */
 
+    /**
+     * 当前总生命：内层防御生命 + 原版生命值。
+     */
     public double getCurrentHealth() {
         return this.getInnerDefenceLife() + this.getHealth();
     }
 
+    /**
+     * 当前总生命上限：内层生命 + 原版生命上限。
+     */
     public double getCurrentMaxHealth() {
         return this.getInnerLife() + this.getMaxHealth();
     }

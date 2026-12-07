@@ -63,7 +63,7 @@ import java.util.function.Supplier;
  * 通过 {@link #onBossSummon} 生成并附带 Bungee 投放。
  *
  * <p><b>死亡演出</b>：{@link #tickDeath()} 每 20 tick 在客户端生成两次
- * {@code EXPLOSION_EMITTER}； 一次性抛出全部 6 种部件。
+ * {@code EXPLOSION_EMITTER}；一次性抛出全部 6 种部件。
  *
  * <p><b>NBT</b>：状态与三种冷却 tick 均持久化；写入方法改为
  * {@link ValueOutput} / {@link ValueInput}。
@@ -78,8 +78,11 @@ public abstract class EdgarRobotEntity extends AbstractBossZombieEntity {
     private static final WeightList<Supplier<IZombieType>> ZOMBIES_3 = new WeightList<>();
     private static final WeightList<Supplier<IZombieType>> ZOMBIES_4 = new WeightList<>();
     private static final WeightList<Supplier<IZombieType>> ZOMBIES_5 = new WeightList<>();
+    /** 投掷拆迁车冷却 tick。 */
     protected int throwCarTick;
+    /** 发射元素球冷却 tick。 */
     protected int shootBallTick;
+    /** 偷取植物冷却 tick。 */
     protected int stealPlantTick;
 
     static {
@@ -178,6 +181,10 @@ public abstract class EdgarRobotEntity extends AbstractBossZombieEntity {
         return true;
     }
 
+    /**
+     * 召唤僵尸（带蹦极投放）：按 {@link #getBossStage()} 从对应权重池抽类型，
+     * 每只配一只蹦极僵尸从高空投放。
+     */
     public void summonZombieByBungee() {
         if (this.nearbyZombieCount < this.maxZombieSurround) {
             final int count = this.getSpawnCount();
@@ -232,6 +239,9 @@ public abstract class EdgarRobotEntity extends AbstractBossZombieEntity {
         }
     }
 
+    /**
+     * 发射元素球（火焰 / 冰），发射后回到 NORMAL 并重置冷却。
+     */
     public void shootElementBall() {
         final ElementBallEntity ball = PvZEntityRegister.ELEMENT_BALL.get().create(this.level(),EntitySpawnReason.MOB_SUMMONED);
         if (ball == null) {
@@ -251,6 +261,9 @@ public abstract class EdgarRobotEntity extends AbstractBossZombieEntity {
         this.shootBallTick = this.getShootBallCD() + MathUtil.getRandomInRange(this.getRandom(), 80);
     }
 
+    /**
+     * 偷取植物：50 格内随机选目标，各召唤一只蹦极僵尸抓取。
+     */
     public void stealRandomTargets() {
         this.setRobotState(EdgarStates.NORMAL);
         final int cnt = this.getStealCount();
@@ -275,6 +288,10 @@ public abstract class EdgarRobotEntity extends AbstractBossZombieEntity {
         this.stealPlantTick = this.getStealPlantCD() + MathUtil.getRandomInRange(this.getRandom(), 120);
     }
 
+    /**
+     * 投掷拆迁车：按附近植物数量决定投掷数量，向 50 格内随机目标抛掷
+     * {@link DestroyCarEntity}。
+     */
     public void throwDestroyCar() {
         this.setRobotState(EdgarStates.NORMAL);
         final int max = Math.max(1, (this.nearbyPlantCount - this.maxPlantSurround) / 10);
@@ -299,6 +316,10 @@ public abstract class EdgarRobotEntity extends AbstractBossZombieEntity {
         this.throwCarTick = this.getThrowCarCD() + MathUtil.getRandomInRange(this.getRandom(), 160);
     }
 
+    /**
+     * 按 {@link #getBossStage()} 从 {@code ZOMBIES_1}~{@code ZOMBIES_5} 权重池
+     * 随机抽一个僵尸类型并创建实例。
+     */
     protected Optional<Mob> getSummonZombie() {
         final int stage = getBossStage();
         final WeightList<Supplier<IZombieType>> pool;
@@ -376,6 +397,9 @@ public abstract class EdgarRobotEntity extends AbstractBossZombieEntity {
         return PvZSoundRegister.EDGAR_EXPLOSION.get();
     }
 
+    /**
+     * 机器人状态：NORMAL（待机）/ FLAME·ICE（元素球）/ STEAL（偷植物）/ CAR（拆迁车）。
+     */
     public enum EdgarStates {
         NORMAL, FLAME, ICE, STEAL, CAR;
 

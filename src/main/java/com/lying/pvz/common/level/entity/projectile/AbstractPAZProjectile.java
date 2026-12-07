@@ -7,7 +7,6 @@ import com.lying.pvz.api.content.skill.SkillScope;
 import com.lying.pvz.api.entity.IPAZEntity;
 import com.lying.pvz.api.entity.ability.GroupType;
 import com.lying.pvz.api.entity.projectile.IPAZProjectile;
-import com.lying.pvz.api.entity.projectile.ProjectileTrajectory;
 import com.lying.pvz.common.init.PVZEntityDataSerializers;
 import com.lying.pvz.common.level.entity.MultiPartEntity;
 import com.lying.pvz.common.level.entity.plant.PlantEntity;
@@ -256,22 +255,12 @@ public abstract class AbstractPAZProjectile extends Entity implements IPAZProjec
         return this.getBasePierceCount();
     }
 
-    /** 轨迹类型。子类按需覆写。 */
-    public ProjectileTrajectory getTrajectory() {
-        return ProjectileTrajectory.DIRECT;
-    }
-
     /** 是否追踪目标。追踪弹覆写返回 true，并调用 {@link #setTargetId(UUID)}。 */
     public boolean isHoming() {
         return false;
     }
 
-    /** 是否走弹道方程。{@link ProjectileTrajectory#LOB} 的弹药覆写返回 true。 */
-    public boolean isBallistic() {
-        return this.getTrajectory() == ProjectileTrajectory.LOB;
-    }
-
-    /** 是否受重力。默认 false；{@link ProjectileTrajectory#LOB} 的弹药覆写返回 true。 */
+    /** 是否受重力。默认 false；需要重力的弹药覆写返回 true。 */
     public boolean hasGravity() {
         return false;
     }

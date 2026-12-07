@@ -12,11 +12,17 @@ import net.minecraft.network.chat.MutableComponent;
  */
 public enum CardErrors implements ICardError {
 
+    /** 冷却中。 */
     CD_ERROR("cd"),
+    /** 类型锁定中。 */
     LOCK_ERROR("lock"),
+    /** 阳光不足。 */
     SUN_ERROR("sun"),
+    /** 多选阳光不足（如双子向日葵）。 */
     MULTIPLE_SUN_ERROR("multiple_sun"),
+    /** 卡片内容为空。 */
     EMPTY_CONTENT("empty_content"),
+    /** 卡片内容无效。 */
     INVALID_CONTENT("invalid_content");
 
     private final String id;

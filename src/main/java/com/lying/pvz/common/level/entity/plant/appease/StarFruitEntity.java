@@ -69,7 +69,7 @@ public class StarFruitEntity extends PlantShooterEntity {
 	}
 
 	@Override
-	protected @Nullable BulletKind getBulletKind() {
+	public @Nullable BulletKind getBulletKind() {
 		return BulletKinds.STAR;
 	}
 

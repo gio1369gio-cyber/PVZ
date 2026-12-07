@@ -12,7 +12,7 @@ import java.util.Objects;
 /**
  * 一次发射的<b>可变配置</b>。
  *
- * <p>由植物 / 道具在 {@code ICanShoot#configureShot} 中填写；随后
+ * <p>由发射者（植物 / 僵尸植物 / 道具）在各自的 {@code configureShot} 中填写；随后
  * {@code ShotResolver} 把它与发射者技能、卡牌附魔一起解析成不可变的
  * {@code BulletShot}。飞行中不再修改。
  *

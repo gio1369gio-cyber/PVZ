@@ -1,12 +1,16 @@
 package com.lying.pvz.api.content.paz;
 
 /**
- * 植物战斗形态。比 {@link PlantCategory} 细一层，决定碰撞、目标选择、发射行为。
+ * 植物战斗形态。比 {@link PlantCategory} 细一层，供碰撞 / 目标选择 / 发射行为参考。
  *
- * <p>旧版 {@code shouldCollideWithEntity} 里 {@code instanceof SquashEntity / SpikeWeedEntity}
- * 的判定，现在由 {@link #MELEE_DEFENSE} 配合"可被碰撞规则"接口完成：
- * 基类检查 {@code other} 的战斗形态是否为 {@link #MELEE_DEFENSE}，
- * 再询问 {@code other} 是否允许被本实体碰撞。
+ * <p><b>当前实际读取点</b>：{@code PlantEntity#shouldCollideWithEntity(...)} 只读取
+ * {@link #MELEE_DEFENSE}——若对方是该形态且 {@code canBeCollidedBy(this)} 为 false，
+ * 则直接返回 {@code !EntityUtil.canTargetEntity(this, other)}；返回 true 时走常规碰撞判定。
+ * 其余枚举值目前是类型元数据与文档标签，没有被基类逻辑分支消费；
+ * 射击 / 投掷行为实际由 {@code ICanShoot#getBulletKind()} 决定。
+ *
+ * <p>旧版 {@code shouldCollideWithEntity} 中
+ * {@code instanceof SquashEntity / SpikeWeedEntity} 的硬编码判定已由上述机制替代。
  *
  * <p>本枚举的 {@code ordinal()} <b>不</b>被持久化——它只是编译期元数据。
  */

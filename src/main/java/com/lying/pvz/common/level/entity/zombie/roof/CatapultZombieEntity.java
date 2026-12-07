@@ -3,8 +3,8 @@ package com.lying.pvz.common.level.entity.zombie.roof;
 
 import com.lying.pvz.api.content.paz.IZombieType;
 import com.lying.pvz.api.entity.ability.IHasWheel;
-import com.lying.pvz.api.entity.projectile.IPAZProjectile;
 import com.lying.pvz.api.entity.projectile.IPult;
+import com.lying.pvz.api.projectile.BulletKind;
 import com.lying.pvz.api.projectile.ShotSpec;
 import com.lying.pvz.common.init.PvZEntityRegister;
 import com.lying.pvz.common.init.PvZSoundRegister;
@@ -42,7 +42,7 @@ import java.util.Optional;
  *   <li>目标选择在 28 格射程内，且目标不高于本体 12 格（{@link #checkY}）。</li>
  * </ul>
  *
- * <p>发射的是 {@link com.lying.pvz.common.projectile.BulletKinds#BALL}（LOB 轨迹），速度与角度由弹体自身
+ * <p>发射的是 {@link com.lying.pvz.common.projectile.BulletKinds#BALL}（抛物线轨迹），速度与角度由弹体自身
  * {@code shootPultBullet} 处理。本体 105 血、行走
  * {@link ZombieUtil#WALK_LITTLE_SLOW}。{@link #spikeWheelBy} 让地刺对本体
  * 造成 2 倍最大生命伤害。
@@ -194,9 +194,8 @@ public class CatapultZombieEntity extends CarZombieEntity implements IPult, IHas
 	}
 
 	@Override
-	public IPAZProjectile createProjectile() {
-		throw new UnsupportedOperationException(
-				"CatapultZombie uses BulletKind, not IPAZProjectile");
+	public BulletKind getBulletKind() {
+		return BulletKinds.BALL;
 	}
 
 	@Override

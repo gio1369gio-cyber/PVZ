@@ -55,6 +55,7 @@ public class ZombieDropBodyEntity extends PVZBaseEntity implements IBodyEntity {
 	public static final int MAX_EXIST_TICK = 60;
 	private static final int HAS_HAND_DEFENCE = 0;
 	private static final int MINI_BODY = 1;
+	/** 头部随机初始旋转角（用于落地时头部朝向的随机化）。 */
 	public final int HEAD_ROT;
 	private int max_exist_tick;
 	private float friction = 0.3F;
@@ -90,6 +91,10 @@ public class ZombieDropBodyEntity extends PVZBaseEntity implements IBodyEntity {
 		}
 	}
 
+	/**
+	 * 由僵尸断肢 / 死亡时调用，按部位设置掉落位置与初速度：
+	 * HAND 落在僵尸前方，HEAD / BODY 向上抛起或原地掉落。
+	 */
 	public void droppedByOwner(PVZZombieEntity zombie, DamageSource source, BodyType type) {
 		this.updateInfo(zombie, type);
 		switch (type) {
@@ -110,6 +115,10 @@ public class ZombieDropBodyEntity extends PVZBaseEntity implements IBodyEntity {
 		}
 	}
 
+	/**
+	 * 特殊部位掉落（如僵尸雪橇、投石车被打爆时的机械部件），
+	 * 对这些载具类僵尸额外施加更强的上抛。
+	 */
 	public void specialDropBody(PVZZombieEntity zombie, DamageSource source, BodyType type) {
 		this.updateInfo(zombie, type);
 		final IZombieType zombieType = zombie.getZombieType();
@@ -133,6 +142,9 @@ public class ZombieDropBodyEntity extends PVZBaseEntity implements IBodyEntity {
 		});
 	}
 
+	/**
+	 * 从宿主僵尸同步部件信息：僵尸类型、迷你状态、部位类型。
+	 */
 	public void updateInfo(PVZZombieEntity zombie, BodyType type) {
 		this.setZombieType(zombie.getZombieType());
 		this.setMini(zombie.isMiniZombie());
@@ -160,10 +172,16 @@ public class ZombieDropBodyEntity extends PVZBaseEntity implements IBodyEntity {
 		return EntityDimensions.scalable(0.5F, 0.5F);
 	}
 
+	/**
+	 * 设置部件存活上限（tick）。死亡掉落的 BODY 会被设为 40。
+	 */
 	public void setMaxLiveTick(int tick) {
 		this.max_exist_tick = tick;
 	}
 
+	/**
+	 * 设置落地后的地面摩擦系数。
+	 */
 	public void setFriction(float f) {
 		this.friction = f;
 	}

@@ -40,7 +40,7 @@ public class BeeShooterEntity extends PeaShooterEntity {
     }
 
     @Override
-    protected @Nullable BulletKind getBulletKind() {
+    public @Nullable BulletKind getBulletKind() {
         return BulletKinds.BEE;
     }
 

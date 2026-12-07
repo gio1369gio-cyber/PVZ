@@ -20,11 +20,17 @@ import net.minecraft.resources.ResourceKey;
  * <p>本类常量是 {@link ResourceKey}，可直接用于
  * {@code level.registryAccess().registryOrThrow(key)} 等查询。
  *
- * <p><b>生命周期</b>：registry 由主模组在 {@code NewRegistryEvent} 阶段创建（一次性），
- * 之后才会对 {@code DeferredRegister} / {@code RegisterEvent} 可见。
+ * <p><b>生命周期</b>：registry 由主模组 {@code PVZRegistryBootstrap} 在 mod 构造器内、
+ * {@code NewRegistryEvent} 触发之前通过 {@code makeRegistry} 创建（一次性）；
+ * 之后 {@code NewRegistryEvent} 把它们挂到 root registry，{@code RegisterEvent}
+ * 填入 deferred 条目，此时本类的 key 才能用于查询。
+ *
+ * <p>六个 key 的命名空间固定为 {@link #NAMESPACE}（即 {@code PvZMod.MOD_ID}），
+ * 路径分别为 {@code plant_type / zombie_type / skill / cool_down / rank / essence}。
  */
 public final class PVZRegistries {
 
+    /** 所有 PVZ registry 的命名空间（等于主模组 modid）。 */
     public static final String NAMESPACE = PvZMod.MOD_ID;
 
     public static final ResourceKey<Registry<IPlantType>>  PLANT     = key("plant_type");
