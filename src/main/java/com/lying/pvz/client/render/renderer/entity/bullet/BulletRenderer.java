@@ -6,6 +6,7 @@ import com.lying.pvz.client.render.state.entity.misc.BulletRenderState;
 import com.lying.pvz.client.render.state.entity.misc.PvZEntityRenderState;
 import com.lying.pvz.common.projectile.BulletEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.EntityModel;
@@ -18,12 +19,15 @@ import net.minecraft.client.renderer.block.model.BlockModel;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.item.ItemModelResolver;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.level.block.Blocks;
+import org.joml.Matrix4f;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -65,8 +69,11 @@ public class BulletRenderer extends EntityRenderer<BulletEntity, BulletRenderSta
             state.scale = item.scale();
             state.blockState = Blocks.AIR.defaultBlockState();
             state.layerTexture = null;
-            this.itemModelResolver.updateForNonLiving(
-                    state.item, item.stack().get(), ItemDisplayContext.GROUND, entity);
+            // 带独立贴图时走 billboard 直出，不解析物品模型。
+            if (item.texture() == null) {
+                this.itemModelResolver.updateForNonLiving(
+                        state.item, item.stack().get(), ItemDisplayContext.GROUND, entity);
+            }
         } else if (spec instanceof VisualSpec.VariantItem variantItem) {
             state.scale = variantItem.scale();
             state.blockState = Blocks.AIR.defaultBlockState();
@@ -103,6 +110,8 @@ public class BulletRenderer extends EntityRenderer<BulletEntity, BulletRenderSta
             this.submitBlock(state, poseStack, collector);
         } else if (spec instanceof VisualSpec.Model model) {
             this.submitModel(model, state, poseStack, collector);
+        } else if (spec instanceof VisualSpec.Item item && item.texture() != null) {
+            this.submitItemTexture(item, state, poseStack, collector, camera);
         } else {
             poseStack.scale(state.scale, state.scale, state.scale);
             poseStack.rotate(camera.orientation);
@@ -161,5 +170,42 @@ public class BulletRenderer extends EntityRenderer<BulletEntity, BulletRenderSta
                     RenderTypes.energySwirl(state.layerTexture, 0.0F, 0.0F),
                     state.lightCoords, OverlayTexture.NO_OVERLAY, 0xFF7F7F7F, null, 0);
         }
+    }
+
+    /**
+     * 纯贴图直出（billboard 正对玩家），用于不想单独注册物品的子弹变体
+     * （如蓝火豌豆复用蓝色贴图，而非火焰豌豆物品外观）。
+     */
+    private void submitItemTexture(VisualSpec.Item item, BulletRenderState state,
+                                   PoseStack poseStack, SubmitNodeCollector collector,
+                                   CameraRenderState camera) {
+        final Identifier texture = item.texture();
+        if (texture == null) {
+            return;
+        }
+        poseStack.scale(state.scale, state.scale, state.scale);
+        poseStack.rotate(camera.orientation);
+        poseStack.rotateDegrees(Axis.YP, 180.0F);
+
+        final float half = 0.25F; // 直径约 0.5 方块，与 GROUND 物品外观一致
+        final int light = state.lightCoords;
+        final RenderType renderType = RenderTypes.entityCutout(texture);
+        collector.submitCustomGeometry(poseStack, renderType, (pose, consumer) -> {
+            final Matrix4f matrix = pose.pose();
+            vertex(consumer, pose, matrix, -half, -half, 0.0F, 0.0F, light);
+            vertex(consumer, pose, matrix,  half, -half, 1.0F, 0.0F, light);
+            vertex(consumer, pose, matrix,  half,  half, 1.0F, 1.0F, light);
+            vertex(consumer, pose, matrix, -half,  half, 0.0F, 1.0F, light);
+        });
+    }
+
+    private static void vertex(VertexConsumer consumer, PoseStack.Pose pose, Matrix4f matrix,
+                               float x, float y, float u, float v, int light) {
+        consumer.addVertex(matrix, x, y, 0.0F)
+                .setColor(255, 255, 255, 255)
+                .setUv(u, v)
+                .setOverlay(OverlayTexture.NO_OVERLAY)
+                .setLight(light)
+                .setNormal(pose, 0.0F, 0.0F, 1.0F);
     }
 }

@@ -38,9 +38,10 @@ public final class BulletVisualRegistry {
                 () -> new ItemStack(PvZItemRegister.SNOW_PEA.get()), 1.0F));
         register(BulletVisuals.FLAME_PEA, new VisualSpec.Item(
                 () -> new ItemStack(PvZItemRegister.FLAME_PEA.get()), 1.0F));
-        // 目前没有独立的蓝火豌豆物品，先用火焰豌豆的物品外观。
+        // 蓝火豌豆不单独注册物品，直接贴图直出蓝色贴图（不碰伤害与转换逻辑）。
         register(BulletVisuals.BLUE_FLAME_PEA, new VisualSpec.Item(
-                () -> new ItemStack(PvZItemRegister.FLAME_PEA.get()), 1.0F));
+                () -> new ItemStack(PvZItemRegister.FLAME_PEA.get()), 1.0F,
+                StringUtil.id("textures/item/blue_flame_pea.png")));
 
         register(BulletVisuals.CABBAGE, new VisualSpec.Item(
                 () -> new ItemStack(PvZItemRegister.CABBAGE.get()), 1.4F));

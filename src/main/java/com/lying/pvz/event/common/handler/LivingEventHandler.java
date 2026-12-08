@@ -14,6 +14,9 @@ import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 
 public class LivingEventHandler {
 
+    /** 火豌豆命中时的着火焰时长：1.5 秒 = 30 tick。 */
+    private static final int FLAME_IGNITE_TICKS = 30;
+
     public static void handleHurtEffects(LivingEntity target, PvZEntityDamageSource source) {
         if (!source.isDefended()) { // source not defended by armor.
             if (source.isFlameDamage()) {
@@ -22,6 +25,11 @@ public class LivingEventHandler {
                 }
                 if (target.hasEffect(PvZEffectRegister.FROZEN_EFFECT)) {
                     target.removeEffect(PvZEffectRegister.FROZEN_EFFECT);
+                }
+                // 火豌豆（安抚类火焰伤害）命中时点燃目标：1.5 秒着火。
+                // 辣椒 / 元素球等爆炸火焰（非 appease）不在此点燃。
+                if (source.isAppease()) {
+                    target.igniteForTicks(FLAME_IGNITE_TICKS);
                 }
             }
             source.getEffects().forEach(effect -> EntityUtil.addPotionEffect(target, effect));

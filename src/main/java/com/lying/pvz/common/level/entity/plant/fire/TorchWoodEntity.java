@@ -137,9 +137,15 @@ public class TorchWoodEntity extends PlantEntity {
 		return EntityDimensions.fixed(0.95F, 1.5F);
 	}
 
+	/**
+	 * 蓝火是永久状态（由 FLAME_TYPE 同步数据保存），不随超级模式结束而还原。
+	 * 这里返回正数只是为了通过 {@code canStartSuperMode()} 的时长门槛，
+	 * 让 {@link #onSuperStart(boolean)} 得以把火焰切换为蓝火；
+	 * 超时仅移除 SUPER 特效层，火焰仍保持蓝色。
+	 */
 	@Override
 	public int getSuperTimeLength() {
-		return 0;
+		return 120;
 	}
 
 	/* ================================================================== */

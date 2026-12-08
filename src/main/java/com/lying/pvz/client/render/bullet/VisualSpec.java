@@ -20,7 +20,12 @@ import java.util.function.Supplier;
  */
 public sealed interface VisualSpec {
 
-    record Item(Supplier<ItemStack> stack, float scale) implements VisualSpec {
+    record Item(Supplier<ItemStack> stack, float scale, @Nullable Identifier texture) implements VisualSpec {
+
+        /** 无独立贴图时回退到物品模型渲染。 */
+        public Item(Supplier<ItemStack> stack, float scale) {
+            this(stack, scale, null);
+        }
     }
 
     /** 外观随变体变化的物品（磁力弹按金属类型取物品）。 */

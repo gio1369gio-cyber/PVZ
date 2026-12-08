@@ -241,6 +241,10 @@ public class BulletEntity extends Entity implements IBullet {
     public void applyTransform(BulletTransformer.Result result) {
         if (result.variant() != BulletTransformer.Result.KEEP_VARIANT) {
             this.setVariant(result.variant());
+            // 变体已改变：重建命中步骤，让变体效果与伤害源跟随新变体。
+            // 关键：丢弃本发 ShotSpec.hitEffects（如冰豌豆的 COLD_EFFECT），
+            // 否则冰豌豆过火后命中仍会施加寒冷。
+            this.impactSteps = BulletImpacts.rebuild(this.kind(), this.variant(), this.ownerUuid);
         }
         this.damageAdd += result.damageAdd();
         this.damageMultiplier *= result.damageMultiplier();

@@ -157,7 +157,7 @@ public final class BulletKinds {
                 Map.of(
                         new BulletKind.TransitionKey(PEA_NORMAL, BulletTriggers.HEAT), PEA_FIRE,
                         new BulletKind.TransitionKey(PEA_ICE, BulletTriggers.HEAT), PEA_NORMAL,
-                        new BulletKind.TransitionKey(PEA_NORMAL, BulletTriggers.BLUE_HEAT), PEA_FIRE,
+                        new BulletKind.TransitionKey(PEA_NORMAL, BulletTriggers.BLUE_HEAT), PEA_BLUE_FIRE,
                         new BulletKind.TransitionKey(PEA_ICE, BulletTriggers.BLUE_HEAT), PEA_FIRE,
                         new BulletKind.TransitionKey(PEA_FIRE, BulletTriggers.BLUE_HEAT), PEA_BLUE_FIRE
                 )
